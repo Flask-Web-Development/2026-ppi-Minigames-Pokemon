@@ -50,6 +50,7 @@ function Header() {
 
     function deslogar() {
         localStorage.removeItem("access_token")
+        window.dispatchEvent(new Event("auth-changed"))
         setUsuario(null)
     }
 

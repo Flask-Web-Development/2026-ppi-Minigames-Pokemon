@@ -1,7 +1,6 @@
 import Header from "../components/header"
 import minigames from "../data/minigames"
 import MinigameCard from "../components/MinigameCard"
-import ProjectileGame from "./games/ProjectileGame"
 
 function Home() {
   return (
