@@ -1,6 +1,7 @@
 
 import { useState, useRef, useEffect } from "react"
 import Header from "../../components/header"
+import Comments from "../../components/Comments"
 
 const PISTAS = {
     rampa: {
@@ -1182,7 +1183,9 @@ function EnergyGame() {
                             do sistema.
                         </div>
                     </div>
+                    <Comments minigameId={1} />
                 </div>
+                
             </main>
         </div>
     )

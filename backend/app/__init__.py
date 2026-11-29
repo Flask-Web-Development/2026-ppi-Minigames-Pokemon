@@ -1,6 +1,7 @@
 
 from flask import Flask, jsonify
 from app.extensions import db, jwt
+from flask_migrate import Migrate
 from flask_cors import CORS
 
 import os
@@ -85,8 +86,16 @@ def create_app():
     db.init_app(app)
     jwt.init_app(app)
 
+    Migrate(app, db)
+
     from app.routes.auth import auth
     app.register_blueprint(auth)
+
+    from app.routes.comentarios import comentarios
+    app.register_blueprint(comentarios)
+
+    from app.routes.progresso import progresso
+    app.register_blueprint(progresso)
 
     @app.route("/", methods=["GET"])
     def home():
@@ -95,6 +104,6 @@ def create_app():
             "status": "online"
         })
 
-    from app.models import usuario, Minigame, Postagem, Resposta
+    from app.models import usuario, Minigame, Postagem, Resposta, ProgressoUsuario
 
     return app

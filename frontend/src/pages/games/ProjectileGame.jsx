@@ -1,6 +1,7 @@
 
 import { useState, useMemo, useEffect, useRef } from "react"
 import Header from "../../components/header"
+import Comments from "../../components/Comments"
 import caterpie from "../../assets/caterpie.png"
 
 const TIPO_POKEMON = "terrestre"
@@ -293,6 +294,7 @@ function ProjectileGame() {
                             Se divirta e capture muitos pokémons!
                         </div>
                     </div>
+                    <Comments minigameId={2} />
                 </div>
             </main>
         </div>
