@@ -1,10 +1,10 @@
 import { useRef, useEffect } from "react"
 import { useLocation } from "react-router-dom"
-import Header from "../components/Header"
+import Header from "../components/header"
 import minigames from "../data/minigames"
 import MinigameCard from "../components/MinigameCard"
 import pokeball from "../assets/bigPokeBall.png"
-import Footer from "../components/Footer"
+import Footer from "../components/footer"
 
 function Home() {
     const jogosRef = useRef(null)

@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react"
-import Header from "../../components/Header"
+import Header from "../../components/header"
 import Comments from "../../components/Comments"
 import caterpie from "../../assets/caterpie.png"
 import pidgey from "../../assets/pidgey.png"

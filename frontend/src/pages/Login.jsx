@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
 
-import Header from "../components/Header"
+import Header from "../components/header"
 import PokeNewton from "../assets/PokeNewton.png"
 import API_URL from "../config/api"
 

@@ -1,8 +1,8 @@
 import { useState, useEffect, useRef } from "react"
 import { Link, useSearchParams } from "react-router-dom"
-import Header from "../../components/Header"
+import Header from "../../components/header"
 import Comments from "../../components/Comments"
-import Footer from "../../components/Footer"
+import Footer from "../../components/footer"
 import KarnaughMap from "./KarnaughMap"
 
 const CHAVE_LOGIN = "access_token"
