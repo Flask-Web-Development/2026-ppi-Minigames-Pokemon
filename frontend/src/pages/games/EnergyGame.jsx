@@ -1,8 +1,8 @@
 import { useState, useRef, useEffect, useMemo } from "react"
 import { Link } from "react-router-dom"
-import Header from "../../components/Header"
+import Header from "../../components/header"
 import Comments from "../../components/Comments"
-import Footer from "../../components/Footer"
+import Footer from "../../components/footer"
 import {
     LARGURA, RAIO_POKEMON, ESCALA_PX_METRO, ALTURA_REFERENCIA, PASSO, LIMITES_EDITOR,
     curvaPorPontos, criarPista, validarPontos, ajustarPosicao, posicaoInicial,
