@@ -1,5 +1,4 @@
-
-import { useState, useEffect } from "react"
+import { useState } from "react"
 import { simplificarFuncao } from "./booleanSimplifier"
 
 const CORES_GRUPOS = [
@@ -110,13 +109,6 @@ function KarnaughMap({ entradas, tabela }) {
         valoresColunas
     } = gerarMapa(entradas, tabela)
 
-    useEffect(() => {
-        setRespostas({})
-        setVerificado(false)
-        setExpressao(null)
-        setGrupos([])
-    }, [entradas, tabela])
-
     function alternarCelula(linha, coluna) {
         const chave = `${linha}-${coluna}`
 
@@ -191,45 +183,45 @@ function KarnaughMap({ entradas, tabela }) {
     }
     if (entradas.length >= 5) {
         return (
-            <div className="w-full rounded-xl border border-[#39445B] bg-[#18244B] p-6 text-center text-white">
+            <div className="w-full rounded-xl border border-[#731717]/15 bg-white p-6 text-center text-[#18244B]">
                 <div className="mb-3 flex justify-center">
                     <span className="text-3xl">ℹ️</span>
                 </div>
     
-                <h3 className="mb-2 text-lg font-bold">
+                <p className="mb-2 text-lg font-bold">
                     Mapa de Karnaugh indisponível
-                </h3>
+                </p>
     
-                <p className="text-sm text-gray-300">
+                <p className="text-sm text-gray-600">
                     O mapa de Karnaugh automático está disponível apenas
                     para funções com até 4 entradas.
                 </p>
     
-                <p className="mt-2 text-sm text-gray-400">
+                <p className="mt-2 text-sm text-gray-500">
                     Você ainda pode utilizar a tabela-verdade normalmente.
                 </p>
             </div>
         )
     }
     return (
-        <div className="mt-4 rounded-xl bg-[#17264B] p-4 sm:p-5">
-            <h3 className="mb-2 text-base font-bold">
+        <div className="mt-4 rounded-xl border border-[#731717]/15 bg-white p-4 text-[#18244B] shadow-sm sm:p-5">
+            <p className="mb-2 text-base font-bold">
                 Mapa de Karnaugh
-            </h3>
+            </p>
 
-            <p className="mb-5 text-xs text-gray-300">
+            <p className="mb-5 text-xs text-gray-600">
                 Clique nas células para alternar entre vazio, 0 e 1.
                 Preencha o mapa e verifique suas respostas.
             </p>
 
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(220px,0.7fr)]">
-                <div className="flex flex-col justify-center rounded-xl bg-[#0F1730] p-3 sm:p-5">
+                <div className="flex flex-col justify-center rounded-xl bg-[#FFE5E5] p-3 sm:p-5">
                     <div className="overflow-x-auto">
                         <table className="mx-auto border-collapse text-center">
                             <thead>
                                 <tr>
-                                    <th className="border-b-2 border-r-2 border-[#6479A7] px-3 py-3">
-                                        <span className="text-xs text-gray-400">
+                                    <th className="border-b-2 border-r-2 border-[#731717]/40 px-3 py-3">
+                                        <span className="text-xs text-gray-600">
                                             {entradas.slice(0, bitsLinhas).join("")}
                                             {bitsLinhas > 0 && bitsColunas > 0 ? " / " : ""}
                                             {entradas.slice(bitsLinhas).join("")}
@@ -239,7 +231,7 @@ function KarnaughMap({ entradas, tabela }) {
                                     {valoresColunas.map((valor, i) => (
                                         <th
                                             key={i}
-                                            className="border-2 border-[#6479A7] bg-[#25365F] px-3 py-3"
+                                            className="border-2 border-[#731717]/40 bg-[#731717] px-3 py-3 text-white"
                                         >
                                             {renderizarRotulo(
                                                 entradas.slice(bitsLinhas),
@@ -253,7 +245,7 @@ function KarnaughMap({ entradas, tabela }) {
                             <tbody>
                                 {mapa.map((linha, i) => (
                                     <tr key={i}>
-                                        <th className="border-2 border-[#6479A7] bg-[#25365F] px-3 py-3">
+                                        <th className="border-2 border-[#731717]/40 bg-[#731717] px-3 py-3 text-white">
                                             {renderizarRotulo(
                                                 entradas.slice(0, bitsLinhas),
                                                 valoresLinhas[i]
@@ -274,7 +266,7 @@ function KarnaughMap({ entradas, tabela }) {
                                             return (
                                                 <td
                                                     key={j}
-                                                    className="border-2 border-[#6479A7] p-1"
+                                                    className="border-2 border-[#731717]/40 p-1"
                                                 >
                                                     <button
                                                         onClick={() =>
@@ -294,14 +286,14 @@ function KarnaughMap({ entradas, tabela }) {
                                                         }
                                                         className={`flex h-12 w-12 items-center justify-center rounded-sm text-lg font-bold transition-colors sm:h-14 sm:w-14 ${
                                                             valor === undefined
-                                                                ? "bg-[#29395D] text-gray-400 hover:bg-[#3A4D77]"
+                                                                ? "bg-white text-gray-500 hover:bg-gray-100"
                                                                 : valor === 0
                                                                     ? "bg-blue-700 text-white hover:bg-blue-600"
                                                                     : "bg-green-700 text-white hover:bg-green-600"
                                                         } ${
                                                             verificado
                                                                 ? correto
-                                                                    ? "ring-2 ring-green-400"
+                                                                    ? "ring-2 ring-green-500"
                                                                     : "ring-2 ring-red-400"
                                                                 : ""
                                                         }`}
@@ -320,14 +312,14 @@ function KarnaughMap({ entradas, tabela }) {
                     <div className="mt-5 flex flex-wrap justify-center gap-2">
                         <button
                             onClick={limpar}
-                            className="rounded-full bg-[#29395D] px-5 py-2 text-xs font-semibold hover:bg-[#3A4D77]"
+                            className="rounded-full bg-white px-5 py-2 text-xs font-semibold text-[#731717] hover:bg-gray-100"
                         >
                             LIMPAR
                         </button>
 
                         <button
                             onClick={verificar}
-                            className="rounded-full bg-[#4779E8] px-5 py-2 text-xs font-semibold hover:bg-blue-600"
+                            className="rounded-full bg-[#731717] px-5 py-2 text-xs font-semibold text-white hover:bg-[#8F1D1D]"
                         >
                             VERIFICAR
                         </button>
@@ -336,8 +328,8 @@ function KarnaughMap({ entradas, tabela }) {
                     {verificado && (
                         <p className={`mt-3 text-center text-sm font-semibold ${
                             mapaCorreto
-                                ? "text-green-400"
-                                : "text-yellow-400"
+                                ? "text-green-700"
+                                : "text-amber-700"
                         }`}>
                             {mapaCorreto
                                 ? "Mapa preenchido corretamente!"
@@ -350,32 +342,32 @@ function KarnaughMap({ entradas, tabela }) {
                     )}
                 </div>
 
-                <div className="flex min-h-[240px] flex-col items-center justify-center rounded-xl border border-[#344B78] bg-[#0F1730] p-5">
-                    <h4 className="mb-5 text-xs font-bold tracking-widest text-gray-400">
+                <div className="flex min-h-[240px] flex-col items-center justify-center rounded-xl border border-[#731717]/15 bg-[#FFE5E5] p-5">
+                    <p className="mb-5 text-xs font-bold tracking-widest text-gray-600">
                         EXPRESSÃO SIMPLIFICADA
-                    </h4>
+                    </p>
 
                     {expressao !== null ? (
                         <>
                             <div className="rounded-lg border border-green-500/30 bg-green-500/10 px-5 py-4">
-                                <p className="text-center text-3xl font-bold text-green-400">
+                                <p className="text-center text-3xl font-bold text-green-700">
                                     {expressao}
                                 </p>
                             </div>
 
-                            <p className="mt-4 text-center text-xs text-gray-400">
+                            <p className="mt-4 text-center text-xs text-gray-600">
                                 Obtida a partir dos agrupamentos do mapa.
                             </p>
                         </>
                     ) : (
                         <>
-                            <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[#25365F]">
+                            <div className="flex h-14 w-14 items-center justify-center rounded-full bg-white">
                                 <span className="text-2xl font-bold text-gray-400">
                                     ?
                                 </span>
                             </div>
 
-                            <p className="mt-4 max-w-[220px] text-center text-sm text-gray-400">
+                            <p className="mt-4 max-w-[220px] text-center text-sm text-gray-600">
                                 A expressão simplificada será exibida após o preenchimento correto do mapa.
                             </p>
                         </>
