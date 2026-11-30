@@ -1,8 +1,8 @@
-
 import { useState, useEffect, useRef } from "react"
-import { useSearchParams } from "react-router-dom"
-import Header from "../../components/header"
+import { Link, useSearchParams } from "react-router-dom"
+import Header from "../../components/Header"
 import Comments from "../../components/Comments"
+import Footer from "../../components/Footer"
 import KarnaughMap from "./KarnaughMap"
 
 const CHAVE_LOGIN = "access_token"
@@ -211,10 +211,9 @@ function dependeDe(origem, alvo, fios) {
 
 const LARGURA = 1000
 const ALTURA = 520
-const ALTURA_BARRA = 90
 const PORTA_L = 100
 const PORTA_A = 60
-const POSICAO_S = { x: 930, y: 290 }
+const POSICAO_S = { x: 930, y: 260 }
 const RAIO_ENCAIXE = 28
 
 function limitar(valor, minimo, maximo) {
@@ -224,7 +223,7 @@ function limitar(valor, minimo, maximo) {
 function posicaoEntrada(indice, total) {
     return {
         x: 70,
-        y: ALTURA_BARRA + ((indice + 1) * 370) / (total + 1)
+        y: ((indice + 1) * ALTURA) / (total + 1)
     }
 }
 
@@ -243,7 +242,7 @@ function caminhoFio(inicio, fim) {
     return `M ${inicio.x} ${inicio.y} C ${inicio.x + curva} ${inicio.y}, ${fim.x - curva} ${fim.y}, ${fim.x} ${fim.y}`
 }
 
-function SimboloPorta({ tipo }) {
+function SimboloPorta({ tipo, traco = "#FFFFFF", preenchimento = "#3A3A3A", comNome = true }) {
     const negada = ["NOT", "NAND", "NOR", "XNOR"].includes(tipo)
     let corpo
     let ponta
@@ -270,7 +269,7 @@ function SimboloPorta({ tipo }) {
                     y1={y}
                     x2="24"
                     y2={y}
-                    stroke="#FFFFFF"
+                    stroke={traco}
                     strokeWidth="3"
                 />
             ))}
@@ -280,14 +279,14 @@ function SimboloPorta({ tipo }) {
                 y1="30"
                 x2="100"
                 y2="30"
-                stroke="#FFFFFF"
+                stroke={traco}
                 strokeWidth="3"
             />
 
             <path
                 d={corpo}
-                fill="#29395D"
-                stroke="#FFFFFF"
+                fill={preenchimento}
+                stroke={traco}
                 strokeWidth="3"
                 strokeLinejoin="round"
             />
@@ -296,7 +295,7 @@ function SimboloPorta({ tipo }) {
                 <path
                     d="M 10 6 Q 26 30 10 54"
                     fill="none"
-                    stroke="#FFFFFF"
+                    stroke={traco}
                     strokeWidth="3"
                 />
             )}
@@ -306,22 +305,22 @@ function SimboloPorta({ tipo }) {
                     cx={ponta + 6}
                     cy="30"
                     r="6"
-                    fill="#29395D"
-                    stroke="#FFFFFF"
+                    fill={preenchimento}
+                    stroke={traco}
                     strokeWidth="3"
                 />
             )}
 
-            <text
+            {comNome && <text
                 x={tipo === "NOT" ? 40 : 48}
                 y="35"
                 textAnchor="middle"
-                fill="#FFFFFF"
+                fill={traco}
                 fontSize={tipo.length > 3 ? 12 : 14}
                 fontWeight="bold"
             >
                 {tipo}
-            </text>
+            </text>}
         </g>
     )
 }
@@ -331,15 +330,36 @@ function Pino({ x, y, ativo }) {
         <circle
             cx={x}
             cy={y}
-            r="8"
-            fill={ativo ? "#4779E8" : "#17264B"}
+            r="9"
+            fill={ativo ? "#7B9CF0" : "#262626"}
             stroke="#FFFFFF"
             strokeWidth="2.5"
         />
     )
 }
 
-function Fase({ numero, concluida, onConcluir, onProxima, seletor }) {
+function BotaoBarra({ rotulo, children, ...props }) {
+    return (
+        <button
+            type="button"
+            aria-label={rotulo}
+            title={rotulo}
+            className="flex h-9 w-9 items-center justify-center rounded-full text-lg transition-colors hover:bg-white/15"
+            {...props}>
+            {children}
+        </button>
+    )
+}
+
+function Icone({ d }) {
+    return (
+        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d={d} />
+        </svg>
+    )
+}
+
+function Fase({ numero, concluida, maiorConcluida, faseLiberada, onConcluir, onIrPara }) {
     const fase = FASES[numero - 1]
     const tabela = gerarTabela(fase)
 
@@ -349,8 +369,10 @@ function Fase({ numero, concluida, onConcluir, onProxima, seletor }) {
     const [resultado, setResultado] = useState(null)
     const [mensagem, setMensagem] = useState("")
     const [mostrarMapa, setMostrarMapa] = useState(false)
+    const [mostrarFases, setMostrarFases] = useState(false)
 
     const svgRef = useRef(null)
+    const areaRef = useRef(null)
     const proximoId = useRef(1)
 
     const entradas = fase.entradas.map((nome, i) => ({
@@ -447,7 +469,29 @@ function Fase({ numero, concluida, onConcluir, onProxima, seletor }) {
             pointerId: evento.pointerId,
             dx: PORTA_L / 2,
             dy: PORTA_A / 2,
-            ponto
+            ponto,
+            inicio: { x: evento.clientX, y: evento.clientY },
+            cliente: { x: evento.clientX, y: evento.clientY }
+        })
+    }
+
+    function criarPorta(tipo, posicao) {
+        const nova = {
+            id: `g${proximoId.current++}`,
+            tipo,
+            ...posicao
+        }
+
+        setPortas((atuais) => [...atuais, nova])
+        circuitoMudou()
+    }
+
+    function adicionarPorta(tipo) {
+        const ordem = portas.length
+
+        criarPorta(tipo, {
+            x: 300 + (Math.floor(ordem / 5) % 3) * 160,
+            y: 40 + (ordem % 5) * 90
         })
     }
 
@@ -517,7 +561,7 @@ function Fase({ numero, concluida, onConcluir, onProxima, seletor }) {
         function posicaoDaPorta(ponto) {
             return {
                 x: limitar(ponto.x - arraste.dx, 110, 780),
-                y: limitar(ponto.y - arraste.dy, ALTURA_BARRA + 10, 395)
+                y: limitar(ponto.y - arraste.dy, 20, ALTURA - PORTA_A - 15)
             }
         }
 
@@ -526,7 +570,9 @@ function Fase({ numero, concluida, onConcluir, onProxima, seletor }) {
 
             const ponto = converterPonto(evento)
 
-            setArraste((atual) => atual && { ...atual, ponto })
+            const cliente = { x: evento.clientX, y: evento.clientY }
+
+            setArraste((atual) => atual && { ...atual, ponto, cliente })
 
             if (arraste.modo === "mover") {
                 const posicao = posicaoDaPorta(ponto)
@@ -545,21 +591,24 @@ function Fase({ numero, concluida, onConcluir, onProxima, seletor }) {
             const ponto = converterPonto(evento)
 
             if (arraste.modo === "nova") {
+
+                const area = areaRef.current.getBoundingClientRect()
+
                 const dentroDoCampo =
-                    ponto.x >= 0 &&
-                    ponto.x <= LARGURA &&
-                    ponto.y > ALTURA_BARRA &&
-                    ponto.y <= ALTURA
+                    evento.clientX >= area.left &&
+                    evento.clientX <= area.right &&
+                    evento.clientY >= area.top &&
+                    evento.clientY <= area.bottom
 
-                if (dentroDoCampo) {
-                    const nova = {
-                        id: `g${proximoId.current++}`,
-                        tipo: arraste.tipo,
-                        ...posicaoDaPorta(ponto)
-                    }
+                const foiToque = Math.hypot(
+                    evento.clientX - arraste.inicio.x,
+                    evento.clientY - arraste.inicio.y
+                ) < 6
 
-                    setPortas((atuais) => [...atuais, nova])
-                    circuitoMudou()
+                if (foiToque) {
+                    adicionarPorta(arraste.tipo)
+                } else if (dentroDoCampo) {
+                    criarPorta(arraste.tipo, posicaoDaPorta(ponto))
                 }
             }
 
@@ -671,52 +720,118 @@ function Fase({ numero, concluida, onConcluir, onProxima, seletor }) {
     const portaFantasma =
         arraste?.modo === "nova" ? arraste : null
 
-    const larguraSlot = LARGURA / fase.portas.length
+    const podeAvancar =
+        (resultado?.passou || concluida) && numero < TOTAL_FASES
+
+    const classeCartao = "overflow-hidden rounded-lg border border-[#731717]/15 bg-white shadow-sm"
 
     return (
         <>
-            <div className="w-full overflow-x-auto rounded-t-lg bg-[#858585]">
-                <div className="relative min-w-[640px]">
-                    <svg
-                        ref={svgRef}
-                        viewBox={`0 0 ${LARGURA} ${ALTURA}`}
-                        className="block w-full select-none"
-                    >
-                        <rect
-                            x="0"
-                            y="0"
-                            width={LARGURA}
-                            height={ALTURA_BARRA}
-                            fill="#17264B"
-                        />
+            <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,1fr)_320px]">
 
-                        {fase.portas.map((tipo, i) => (
-                            <g
-                                key={tipo}
-                                data-arrastavel
-                                onPointerDown={(e) => pegarNovaPorta(e, tipo)}
-                                transform={`translate(${larguraSlot * i + (larguraSlot - PORTA_L) / 2}, 15)`}
-                                className="cursor-grab"
-                            >
-                                <rect
-                                    x="-8"
-                                    y="-6"
-                                    width="116"
-                                    height="72"
-                                    rx="8"
-                                    fill="#29395D"
-                                />
-                                <SimboloPorta tipo={tipo} />
-                            </g>
-                        ))}
+                <section className="min-w-0 overflow-hidden rounded-lg bg-[#262626] shadow-md">
+                    <div className="relative flex flex-wrap items-center gap-x-3 gap-y-2 bg-[#731717] px-3 py-2 text-white">
+                        <Link
+                            to="/"
+                            aria-label="Voltar ao início"
+                            title="Voltar ao início"
+                            className="flex h-9 w-9 items-center justify-center rounded-full hover:bg-white/15">
+                            <Icone d="M19 12H5M11 6l-6 6 6 6" />
+                        </Link>
 
-                        <rect
-                            x="0"
-                            y={ALTURA - 8}
-                            width={LARGURA}
-                            height="8"
-                            fill="#555555"
-                        />
+                        <p className="text-sm font-bold sm:text-base">MagneGates</p>
+
+                        <div className="flex items-center rounded-full bg-black/25">
+                            <button
+                                type="button"
+                                aria-label="Fase anterior"
+                                onClick={() => onIrPara(numero - 1)}
+                                disabled={numero <= 1}
+                                className="h-8 w-8 rounded-full text-lg hover:bg-white/15 disabled:opacity-30">
+                                ‹
+                            </button>
+
+                            <select
+                                aria-label="Escolher fase"
+                                value={numero}
+                                onChange={(e) => onIrPara(Number(e.target.value))}
+                                className="cursor-pointer bg-transparent px-1 text-sm font-semibold">
+                                {FASES.map((_, i) => (
+                                    <option key={i} value={i + 1} disabled={i + 1 > faseLiberada} className="text-black">
+                                        Fase {i + 1}
+                                    </option>
+                                ))}
+                            </select>
+
+                            <button
+                                type="button"
+                                aria-label="Próxima fase"
+                                onClick={() => onIrPara(numero + 1)}
+                                disabled={numero >= faseLiberada}
+                                className="h-8 w-8 rounded-full text-lg hover:bg-white/15 disabled:opacity-30">
+                                ›
+                            </button>
+                        </div>
+
+                        <div className="ml-auto flex items-center gap-1">
+                            <BotaoBarra
+                                rotulo="Ver todas as fases"
+                                aria-expanded={mostrarFases}
+                                onClick={() => setMostrarFases((atual) => !atual)}>
+                                <Icone d="M5 7h14M5 12h14M5 17h14" />
+                            </BotaoBarra>
+                            <BotaoBarra rotulo="Reiniciar circuito" onClick={limparCircuito}>
+                                <Icone d="M20 12a8 8 0 1 1-2.4-5.7M20 4v5h-5" />
+                            </BotaoBarra>
+                            <BotaoBarra rotulo="Verificar circuito" onClick={verificar}>
+                                <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden="true">
+                                    <path d="M7 4l13 8-13 8z" />
+                                </svg>
+                            </BotaoBarra>
+                        </div>
+                    </div>
+
+                    {mostrarFases && (
+                        <div className="grid grid-cols-5 gap-2 bg-[#5C1212] p-3 sm:grid-cols-10">
+                            {FASES.map((_, i) => {
+                                const fasePosicao = i + 1
+                                const bloqueada = fasePosicao > faseLiberada
+
+                                const cor =
+                                    fasePosicao === numero
+                                        ? "bg-white text-[#731717]"
+                                        : fasePosicao <= maiorConcluida
+                                            ? "bg-green-600 text-white"
+                                            : "bg-white/15 text-white"
+
+                                return (
+                                    <button
+                                        key={fasePosicao}
+                                        type="button"
+                                        disabled={bloqueada}
+                                        onClick={() => {
+                                            setMostrarFases(false)
+                                            onIrPara(fasePosicao)
+                                        }}
+                                        title={bloqueada ? "Fase bloqueada" : `Fase ${fasePosicao}`}
+                                        className={`rounded-md py-1.5 text-xs font-bold disabled:cursor-not-allowed disabled:opacity-40 ${cor}`}>
+                                        {bloqueada ? "🔒" : fasePosicao}
+                                    </button>
+                                )
+                            })}
+                        </div>
+                    )}
+
+                    <div ref={areaRef} className="w-full overflow-x-auto">
+                        <svg
+                            ref={svgRef}
+                            viewBox={`0 0 ${LARGURA} ${ALTURA}`}
+                            className="block w-full min-w-[640px] select-none">
+                            {portas.length === 0 && (
+                                <text x={LARGURA / 2} y={ALTURA / 2 + 5} textAnchor="middle" fill="#FFFFFF" opacity="0.8" fontSize="16" pointerEvents="none">
+                                    Arraste as portas para o campo
+                                </text>
+                            )}
 
                         {Object.entries(fios).map(([destino, origem]) => {
                             const d = caminhoFio(
@@ -883,140 +998,140 @@ function Fase({ numero, concluida, onConcluir, onProxima, seletor }) {
                             />
                         )}
 
-                        {portaFantasma && (
-                            <g
-                                transform={`translate(${portaFantasma.ponto.x - PORTA_L / 2}, ${portaFantasma.ponto.y - PORTA_A / 2})`}
-                                opacity="0.7"
-                                pointerEvents="none"
-                            >
-                                <SimboloPorta tipo={portaFantasma.tipo} />
-                            </g>
-                        )}
-                    </svg>
-
-                    <div className="absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 gap-2">
-                        <button
-                            onClick={limparCircuito}
-                            className="rounded-full bg-[#29395D] px-5 py-1.5 text-xs font-semibold transition-colors hover:bg-[#17264B] sm:text-sm"
-                        >
-                            LIMPAR
-                        </button>
-
-                        <button
-                            onClick={verificar}
-                            className="rounded-full bg-[#4779E8] px-5 py-1.5 text-xs font-semibold transition-colors hover:bg-blue-600 sm:px-8 sm:text-sm"
-                        >
-                            VERIFICAR
-                        </button>
-
-                        {(resultado?.passou || concluida) && numero < TOTAL_FASES && (
-                            <button
-                                onClick={onProxima}
-                                className="whitespace-nowrap rounded-full bg-green-600 px-5 py-1.5 text-xs font-semibold transition-colors hover:bg-green-700 sm:text-sm"
-                            >
-                                PRÓXIMA FASE
-                            </button>
-                        )}
+                        </svg>
                     </div>
-                </div>
-            </div>
 
-            <div className="grid grid-cols-1 gap-4 rounded-b-lg bg-[#17264B] p-3 sm:grid-cols-[minmax(0,0.85fr)_minmax(0,1.35fr)] sm:p-4">
-                <div className="flex flex-col gap-3">
-                    {seletor}
-
-                    <div>
-                        <p className="mb-1 text-xs font-semibold sm:text-sm">
-                            Tabela verdade
-                        </p>
-
-                        <table className="w-full text-center text-xs">
-                            <thead className="bg-[#29395D]">
-                                <tr>
-                                    {fase.entradas.map((nome) => (
-                                        <th key={nome} className="py-1">
-                                            {nome}
-                                        </th>
-                                    ))}
-                                    <th className="py-1">S</th>
-                                    {resultado && <th className="py-1">Sua S</th>}
-                                </tr>
-                            </thead>
-
-                            <tbody>
-                                {tabela.map((linha, i) => (
-                                    <tr
-                                        key={i}
-                                        className="border-b border-[#29395D]"
-                                    >
-                                        {fase.entradas.map((nome) => (
-                                            <td key={nome} className="py-0.5">
-                                                {linha.valores[nome]}
-                                            </td>
-                                        ))}
-                                        <td className="py-0.5 font-bold">
-                                            {linha.esperado}
-                                        </td>
-                                        {resultado && (
-                                            <td
-                                                className={`py-0.5 font-bold ${
-                                                    resultado.saidas[i] === linha.esperado
-                                                        ? "text-green-400"
-                                                        : "text-red-400"
-                                                }`}
-                                            >
-                                                {resultado.saidas[i]}{" "}
-                                                {resultado.saidas[i] === linha.esperado
-                                                    ? "✓"
-                                                    : "✗"}
-                                            </td>
-                                        )}
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-
-                <div className="flex flex-col gap-3">
                     <p
                         aria-live="polite"
-                        className={`min-h-[2.5rem] rounded bg-[#29395D] p-3 text-xs font-semibold sm:text-sm ${
-                            resultado?.passou ? "text-green-400" : "text-white"
-                        }`}
-                    >
-                        {mensagem || `Fase ${numero}: monte o circuito que gera a coluna S.`}
+                        className={`min-h-[2.75rem] border-t border-white/10 px-4 py-3 text-center text-sm font-semibold ${
+                            resultado?.passou
+                                ? "text-green-400"
+                                : mensagem
+                                    ? "text-yellow-300"
+                                    : "text-white/60"
+                        }`}>
+                        {mensagem || "Monte o circuito e clique em ▶ para verificar."}
                     </p>
 
-                    <div className="rounded bg-[#29395D] p-3 text-[11px] leading-relaxed sm:text-xs">
-                        No MagneGates, você monta circuitos digitais com portas
-                        lógicas. Cada sinal vale 0 (desligado) ou 1 (ligado), e a
-                        saída S deve seguir a tabela verdade em todas as linhas.
+                    {podeAvancar && (
+                        <div className="flex justify-center pb-3">
+                            <button
+                                type="button"
+                                onClick={() => onIrPara(numero + 1)}
+                                className="rounded-full bg-green-600 px-6 py-2 text-sm font-semibold text-white hover:bg-green-700">
+                                Próxima fase
+                            </button>
+                        </div>
+                    )}
+                </section>
 
-                        <br />
+                <aside className="flex flex-col gap-3">
+                    <div className={`order-2 lg:order-1 ${classeCartao}`}>
+                        <div className="bg-[#731717] px-3 py-3 text-white">
+                            <p className="text-sm font-bold text-[#EEFF07]">Fase {numero}</p>
+                            <p className="mt-1 text-sm font-bold">Monte um circuito que gere a coluna S</p>
+                            <p className="mt-1 text-xs text-white/85">{fase.dica}</p>
+                        </div>
 
-                        Arraste uma porta da barra superior para o campo. Depois,
-                        arraste a partir do ponto de uma entrada, ou da saída de
-                        uma porta, até a entrada de outra porta ou até S.
+                        <div className="p-3">
+                            <p className="mb-2 text-center text-xs font-bold">Tabela da verdade</p>
+                            <table className="w-full overflow-hidden rounded-md text-center text-xs">
+                                <thead className="bg-[#731717] text-white">
+                                    <tr>
+                                        {fase.entradas.map((nome) => (
+                                            <th key={nome} className="py-1.5">{nome}</th>
+                                        ))}
+                                        <th className="py-1.5">S</th>
+                                        {resultado && <th className="py-1.5">Sua S</th>}
+                                    </tr>
+                                </thead>
 
-                        <br />
-
-                        Para apagar um fio, clique nele. Para remover uma porta,
-                        clique no × vermelho. No celular, deslize o campo para o
-                        lado para vê-lo por inteiro.
-
-                        <br />
-
-                        <strong>Dica:</strong> {fase.dica}
+                                <tbody className="bg-[#FFE5E5]">
+                                    {tabela.map((linha, i) => (
+                                        <tr key={i} className="border-b border-white">
+                                            {fase.entradas.map((nome) => (
+                                                <td key={nome} className="py-1">{linha.valores[nome]}</td>
+                                            ))}
+                                            <td className="py-1 font-bold">{linha.esperado}</td>
+                                            {resultado && (
+                                                <td
+                                                    className={`py-1 font-bold ${
+                                                        resultado.saidas[i] === linha.esperado
+                                                            ? "text-green-700"
+                                                            : "text-red-600"
+                                                    }`}>
+                                                    {resultado.saidas[i]}{" "}
+                                                    {resultado.saidas[i] === linha.esperado ? "✓" : "✗"}
+                                                </td>
+                                            )}
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
-                </div>
+
+                    <div className={`order-1 p-3 lg:order-2 ${classeCartao}`}>
+                        <p className="mb-3 text-center text-xs font-bold">Portas lógicas</p>
+
+                        <div className="grid grid-cols-3 gap-2">
+                            {fase.portas.map((tipo) => (
+                                <button
+                                    key={tipo}
+                                    type="button"
+                                    aria-label={`Adicionar porta ${tipo}`}
+                                    onPointerDown={(e) => pegarNovaPorta(e, tipo)}
+                                    onClick={(e) => {
+                                        if (e.detail === 0) adicionarPorta(tipo)
+                                    }}
+                                    className="flex cursor-grab touch-none select-none flex-col items-center rounded-lg border border-[#731717]/30 bg-white px-1 py-2 hover:bg-[#FFE5E5]">
+                                    <span className="text-[11px] font-bold">{tipo}</span>
+                                    <svg viewBox="0 0 100 60" className="mt-1 h-8 w-full" aria-hidden="true">
+                                        <SimboloPorta tipo={tipo} traco="#731717" preenchimento="#FFFFFF" comNome={false} />
+                                    </svg>
+                                </button>
+                            ))}
+                        </div>
+
+                        <button
+                            type="button"
+                            onClick={limparCircuito}
+                            className="mt-3 rounded-full bg-[#731717] px-5 py-1.5 text-xs font-semibold text-white hover:bg-[#8F1D1D]">
+                            Limpar
+                        </button>
+                    </div>
+
+                    <details className={`group order-3 ${classeCartao}`}>
+                        <summary className="flex cursor-pointer list-none items-center justify-between px-3 py-3 text-sm font-bold">
+                            Como jogar
+                            <span className="transition-transform group-open:rotate-180">▾</span>
+                        </summary>
+
+                        <div className="space-y-2 px-3 pb-3 text-xs leading-relaxed">
+                            <p>Cada sinal vale 0 (desligado) ou 1 (ligado). A saída S deve seguir a tabela da verdade em todas as linhas.</p>
+                            <p>Arraste uma porta para o campo, ou toque nela. Depois, arraste a partir do ponto de uma entrada, ou da saída de uma porta, até a entrada de outra porta ou até S.</p>
+                            <p>Clique em ▶ para verificar. Para apagar um fio, clique nele. Para remover uma porta, clique no × vermelho.</p>
+                            <p>No celular, deslize o campo para o lado para vê-lo por inteiro.</p>
+                        </div>
+                    </details>
+                </aside>
             </div>
+
+            {portaFantasma && (
+                <svg
+                    viewBox="0 0 100 60"
+                    className="pointer-events-none fixed z-40 h-12 w-20 -translate-x-1/2 -translate-y-1/2 opacity-80 drop-shadow-lg"
+                    style={{ left: portaFantasma.cliente.x, top: portaFantasma.cliente.y }}>
+                    <SimboloPorta tipo={portaFantasma.tipo} />
+                </svg>
+            )}
 
             <div className="mt-4">
                 <button
+                    type="button"
                     onClick={() => setMostrarMapa((atual) => !atual)}
-                    className="w-full rounded-lg bg-[#29395D] px-5 py-3 text-sm font-semibold transition-colors hover:bg-[#4779E8]"
-                >
+                    aria-expanded={mostrarMapa}
+                    className="w-full rounded-lg bg-[#731717] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#8F1D1D]">
                     {mostrarMapa ? "OCULTAR MAPA" : "EXIBIR MAPA DE KARNAUGH"}
                 </button>
 
@@ -1149,70 +1264,35 @@ function LogicGates() {
         setParametros({ level: String(numero) })
     }
 
-    const seletor = (
-        <div>
-            <p className="mb-1 text-xs font-semibold sm:text-sm">
-                Fases
-            </p>
-
-            <div className="grid grid-cols-5 gap-1.5">
-                {FASES.map((_, i) => {
-                    const numero = i + 1
-                    const bloqueada = numero > faseLiberada
-
-                    const cor =
-                        numero === faseAtual
-                            ? "bg-[#4779E8]"
-                            : numero <= maiorConcluida
-                                ? "bg-green-600 hover:bg-green-700"
-                                : "bg-[#29395D] hover:bg-[#4779E8]"
-
-                    return (
-                        <button
-                            key={numero}
-                            onClick={() => irParaFase(numero)}
-                            disabled={bloqueada}
-                            title={
-                                bloqueada
-                                    ? "Fase bloqueada"
-                                    : `Fase ${numero}`
-                            }
-                            className={`rounded py-1.5 text-xs font-semibold transition-colors ${cor} disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-[#29395D]`}
-                        >
-                            {bloqueada ? "🔒" : numero}
-                        </button>
-                    )
-                })}
-            </div>
-        </div>
-    )
-
     return (
-        <div className="flex min-h-screen w-full flex-col bg-[#0F1730] text-white">
+        <div
+            className="flex min-h-screen w-full flex-col bg-[#FFE5E5] text-[#18244B]"
+            style={{ fontFamily: "'Inter', sans-serif" }}>
             <Header />
 
-            <main className="flex flex-1 items-center justify-center px-3 py-6 sm:px-6">
-                <div className="w-full max-w-5xl">
-                    {carregando ? (
-                        <p className="text-center text-sm">
-                            Carregando progresso...
-                        </p>
-                    ) : (
-                        <Fase
-                            key={faseAtual}
-                            numero={faseAtual}
-                            concluida={faseAtual <= maiorConcluida}
-                            onConcluir={concluirFase}
-                            onProxima={() =>
-                                irParaFase(faseAtual + 1)
-                            }
-                            seletor={seletor}
-                        />
-                    )}
+            <main className="mx-auto w-full max-w-[1440px] flex-1 px-3 py-6 sm:px-6 lg:px-8 lg:py-10">
+                {carregando ? (
+                    <p className="text-center text-sm">
+                        Carregando progresso...
+                    </p>
+                ) : (
+                    <Fase
+                        key={faseAtual}
+                        numero={faseAtual}
+                        concluida={faseAtual <= maiorConcluida}
+                        maiorConcluida={maiorConcluida}
+                        faseLiberada={faseLiberada}
+                        onConcluir={concluirFase}
+                        onIrPara={irParaFase}
+                    />
+                )}
 
-                    <Comments minigameId={3} />
+                <div className="mt-8">
+                    <Comments minigameId={ID_MINIGAME} />
                 </div>
             </main>
+
+            <Footer />
 
             {mostrarAviso && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4">
@@ -1220,7 +1300,7 @@ function LogicGates() {
                         role="alertdialog"
                         aria-modal="true"
                         aria-label="Aviso de progresso"
-                        className="w-full max-w-sm rounded-lg bg-[#17264B] p-5 text-center shadow-xl"
+                        className="w-full max-w-sm rounded-lg bg-white p-5 text-center text-[#18244B] shadow-xl"
                     >
                         <p className="text-sm font-semibold sm:text-base">
                             Atenção, sem login seu progresso será perdido
@@ -1230,7 +1310,7 @@ function LogicGates() {
                         <button
                             autoFocus
                             onClick={() => setMostrarAviso(false)}
-                            className="mt-4 rounded-full bg-[#4779E8] px-8 py-1.5 text-sm font-semibold transition-colors hover:bg-blue-600"
+                            className="mt-4 rounded-full bg-[#731717] px-8 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-[#8F1D1D]"
                         >
                             ENTENDI
                         </button>

@@ -283,9 +283,9 @@ function Comments({ minigameId }) {
 
     return (
         <section className="mt-6 w-full rounded-lg bg-[#17264B] p-4 text-white sm:p-6">
-            <h2 className="mb-5 text-xl font-bold">
+            <p className="mb-5 text-xl font-bold">
                 Comentários
-            </h2>
+            </p>
 
             {token ? (
                 <form onSubmit={publicarComentario} className="mb-6">
