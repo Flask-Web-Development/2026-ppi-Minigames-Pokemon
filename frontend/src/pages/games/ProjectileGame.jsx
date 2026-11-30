@@ -8,6 +8,7 @@ import swellow from "../../assets/swellow.png"
 import growlithe from "../../assets/growlithe.png"
 import psyduck from "../../assets/psyduck.png"
 import pokeball from "../../assets/pokeball.png"
+import Footer from "../../components/Footer"
 
 const SPRITES_TERRESTRES = [
     { nome: "Caterpie", imagem: caterpie, escala: 1 },
@@ -24,13 +25,23 @@ const SPRITES_AEREOS = [
 const CHANCE_VOADOR = 0.2
 
 const MARGEM_TERRESTRE = {
-    x: [720, 880]
+    x: [520, 790]
 }
 
 const MARGEM_AEREA = {
-    x: [650, 880],
-    y: [100, 280]
+    x: [450, 760],
+    y: [160, 300]
 }
+
+const LIMITES = {
+    angulo: { min: 5, max: 90 },
+    velocidade: { min: 5, max: 30 },
+    gravidade: { min: 5, max: 20 }
+}
+
+const GRAVIDADE_PADRAO = 10
+const FOLGA_VELOCIDADE = 0.5
+const TENTATIVAS_SORTEIO = 50
 
 const LARGURA = 1000
 const ALTURA = 420
@@ -42,22 +53,72 @@ const INICIO_Y = CHAO - RAIO_BOLA
 const ESCALA = 8
 const DURACAO_PREVIA = 1.8
 const PASSO_COLISAO = 1 / 240
+const GIRO_BOLA = 720
+const BOLA_PARADA = { x: INICIO_X, y: INICIO_Y, rotacao: 0 }
+
+const DURACAO_ABSORCAO = 0.8
+const INICIO_ESTRELAS = 0.7
+const DURACAO_ESTRELAS = 0.9
+const DURACAO_EFEITO = INICIO_ESTRELAS + DURACAO_ESTRELAS
+const ESTRELAS = [
+    { angulo: -170, distancia: 75, tamanho: 9 },
+    { angulo: -143, distancia: 100, tamanho: 13 },
+    { angulo: -116, distancia: 80, tamanho: 10 },
+    { angulo: -90, distancia: 115, tamanho: 15 },
+    { angulo: -64, distancia: 80, tamanho: 10 },
+    { angulo: -37, distancia: 100, tamanho: 13 },
+    { angulo: -10, distancia: 75, tamanho: 9 }
+]
+const PONTOS_ESTRELA = Array.from({ length: 10 }, (_, i) => {
+    const raio = i % 2 === 0 ? 1 : 0.45
+    const angulo = (i * Math.PI) / 5 - Math.PI / 2
+
+    return `${Math.cos(angulo) * raio},${Math.sin(angulo) * raio}`
+}).join(" ")
+
+const limitar = (valor) => Math.min(1, Math.max(0, valor))
+const suavizar = (p) => p * p * (3 - 2 * p)
+const desacelerar = (p) => 1 - (1 - p) ** 3
 
 const sortearEntre = ([minimo, maximo]) =>
     minimo + Math.random() * (maximo - minimo)
 
-function sortearPokemon() {
+function velocidadeMinima(x, y) {
+    const distancia = (x - INICIO_X) / ESCALA
+    const altura = (INICIO_Y - y) / ESCALA
+
+    return Math.sqrt(GRAVIDADE_PADRAO * (altura + Math.hypot(distancia, altura)))
+}
+
+function sortearPosicao(voador, raio) {
+    const margem = voador ? MARGEM_AEREA : MARGEM_TERRESTRE
+    const limite = LIMITES.velocidade.max - FOLGA_VELOCIDADE
+
+    for (let tentativa = 0; tentativa < TENTATIVAS_SORTEIO; tentativa++) {
+        const x = sortearEntre(margem.x)
+        const y = voador ? sortearEntre(margem.y) : CHAO - raio
+
+        if (velocidadeMinima(x, y) <= limite) return { x, y }
+    }
+
+    return { x: margem.x[0], y: voador ? margem.y[1] : CHAO - raio }
+}
+
+function sortearPokemon(anterior) {
     const voador = Math.random() < CHANCE_VOADOR
     const lista = voador ? SPRITES_AEREOS : SPRITES_TERRESTRES
-    const margem = voador ? MARGEM_AEREA : MARGEM_TERRESTRE
-    const sprite = lista[Math.floor(Math.random() * lista.length)] ?? null
+    const opcoes = lista.length > 1
+        ? lista.filter((item) => item.nome !== anterior?.sprite?.nome)
+        : lista
+    const sprite = opcoes[Math.floor(Math.random() * opcoes.length)] ?? null
+    const raio = RAIO_POKEMON * (sprite?.escala ?? 1)
 
     return {
         id: Math.random(),
         tipo: voador ? "voador" : "terrestre",
         sprite,
-        x: sortearEntre(margem.x),
-        y: voador ? sortearEntre(MARGEM_AEREA.y) : CHAO - RAIO_POKEMON
+        raio,
+        ...sortearPosicao(voador, raio)
     }
 }
 
@@ -70,9 +131,24 @@ function posicaoNoTempo({ angulo, velocidade, gravidade }, t) {
     }
 }
 
+function bolaNoTempo(parametros, t) {
+    return { ...posicaoNoTempo(parametros, t), rotacao: GIRO_BOLA * t }
+}
+
 function tempoDeVoo({ angulo, velocidade, gravidade }) {
     return (2 * velocidade * Math.sin((angulo * Math.PI) / 180)) / gravidade
 }
+
+function calcularAlcance(parametros) {
+    return parametros.velocidade * Math.cos((parametros.angulo * Math.PI) / 180) * tempoDeVoo(parametros)
+}
+
+function calcularAlturaMaxima({ angulo, velocidade, gravidade }) {
+    return (velocidade * Math.sin((angulo * Math.PI) / 180)) ** 2 / (2 * gravidade)
+}
+
+const formatarMetros = (valor) =>
+    `${valor.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} m`
 
 function calcularPrevia(parametros) {
     const duracao = Math.min(DURACAO_PREVIA, tempoDeVoo(parametros))
@@ -83,32 +159,96 @@ function calcularPrevia(parametros) {
     }).join(" ")
 }
 
-function AlvoPokemon({ pokemon }) {
-    const [imagemCarregada, setImagemCarregada] = useState(false)
-    const endereco = pokemon.sprite?.imagem
-    const tamanho = RAIO_POKEMON * 2 * (pokemon.sprite?.escala ?? 1)
-    const descricao = `${pokemon.sprite?.nome ?? "Pokémon"} (${pokemon.tipo})`
+function useTempoDoEfeito(ativo) {
+    const [tempo, setTempo] = useState(0)
 
     useEffect(() => {
-        if (!endereco) return
+        if (!ativo) return
 
-        let ativo = true
-        const imagem = new Image()
+        let inicioTempo = null
+        let frameId
 
-        imagem.onload = () => {
-            if (ativo) setImagemCarregada(true)
+        function atualizar(timestamp) {
+            if (inicioTempo === null) inicioTempo = timestamp
+
+            const decorrido = Math.min((timestamp - inicioTempo) / 1000, DURACAO_EFEITO)
+            setTempo(decorrido)
+
+            if (decorrido < DURACAO_EFEITO) frameId = requestAnimationFrame(atualizar)
         }
-        imagem.src = endereco
+
+        frameId = requestAnimationFrame(atualizar)
 
         return () => {
-            ativo = false
+            cancelAnimationFrame(frameId)
+            setTempo(0)
         }
-    }, [endereco])
+    }, [ativo])
+
+    return ativo ? tempo : 0
+}
+
+function Estrelas({ origem, progresso }) {
+    if (progresso <= 0 || progresso >= 1) return null
+
+    const avanco = desacelerar(progresso)
 
     return (
-        <g transform={`translate(${pokemon.x}, ${pokemon.y})`} role="img" aria-label={descricao}>
+        <g data-testid="estrelas" transform={`translate(${origem.x}, ${origem.y})`} aria-hidden="true">
+            {ESTRELAS.map((estrela) => {
+                const theta = (estrela.angulo * Math.PI) / 180
+                const x = Math.cos(theta) * estrela.distancia * avanco
+                const y = Math.sin(theta) * estrela.distancia * avanco + 45 * progresso ** 2
+                const tamanho = estrela.tamanho * (1 - 0.5 * progresso)
+
+                return (
+                    <polygon
+                        key={estrela.angulo}
+                        points={PONTOS_ESTRELA}
+                        transform={`translate(${x}, ${y}) rotate(${360 * progresso}) scale(${tamanho})`}
+                        fill="#FFE600"
+                        stroke="#B45309"
+                        strokeWidth="2"
+                        strokeLinejoin="round"
+                        vectorEffect="non-scaling-stroke"
+                        opacity={limitar((1 - progresso) / 0.35)}
+                    />
+                )
+            })}
+        </g>
+    )
+}
+
+function AlvoPokemon({ pokemon, absorcao, destino }) {
+    const [falhou, setFalhou] = useState(false)
+    const endereco = pokemon.sprite?.imagem
+    const tamanho = pokemon.raio * 2
+    const descricao = `${pokemon.sprite?.nome ?? "Pokémon"} (${pokemon.tipo})`
+    const vermelho = limitar(absorcao / 0.3)
+    const encolhimento = suavizar(limitar((absorcao - 0.25) / 0.75))
+    const x = pokemon.x + ((destino.x - pokemon.x) * encolhimento)
+    const y = pokemon.y + ((destino.y - pokemon.y) * encolhimento)
+
+    return (
+        <g
+            transform={`translate(${x}, ${y}) scale(${1 - encolhimento})`}
+            filter={absorcao > 0 ? "url(#filtro-captura)" : undefined}
+            role="img"
+            aria-label={descricao}
+        >
             <title>{descricao}</title>
-            {imagemCarregada ? (
+            {absorcao > 0 && (
+                <filter id="filtro-captura" colorInterpolationFilters="sRGB">
+                    <feColorMatrix
+                        type="matrix"
+                        values={`${1 - vermelho} 0 0 0 ${vermelho}
+                            0 ${1 - vermelho} 0 0 ${vermelho * 0.15}
+                            0 0 ${1 - vermelho} 0 ${vermelho * 0.15}
+                            0 0 0 1 0`}
+                    />
+                </filter>
+            )}
+            {endereco && !falhou ? (
                 <image
                     href={endereco}
                     x={-tamanho / 2}
@@ -116,10 +256,11 @@ function AlvoPokemon({ pokemon }) {
                     width={tamanho}
                     height={tamanho}
                     preserveAspectRatio="xMidYMid meet"
+                    onError={() => setFalhou(true)}
                 />
             ) : (
                 <>
-                    <circle r={RAIO_POKEMON} fill="#FFE600" />
+                    <circle r={pokemon.raio} fill="#FFE600" />
                     <text fill="#1F1F1F" fontSize="16" fontWeight="bold" textAnchor="middle" dominantBaseline="middle">
                         pkmn
                     </text>
@@ -132,14 +273,21 @@ function AlvoPokemon({ pokemon }) {
 function ProjectileGame() {
     const [angulo, setAngulo] = useState(45)
     const [velocidade, setVelocidade] = useState(20)
-    const [gravidade, setGravidade] = useState(10)
+    const [gravidade, setGravidade] = useState(GRAVIDADE_PADRAO)
 
-    const [pokemon, setPokemon] = useState(sortearPokemon)
+    const [pokemon, setPokemon] = useState(() => sortearPokemon())
     const [lancamento, setLancamento] = useState(null)
-    const [posicaoBola, setPosicaoBola] = useState({ x: INICIO_X, y: INICIO_Y })
+    const [posicaoBola, setPosicaoBola] = useState(BOLA_PARADA)
     const [resultado, setResultado] = useState(null)
 
-    const trajetoria = calcularPrevia(lancamento ?? { angulo, velocidade, gravidade })
+    const parametros = lancamento ?? { angulo, velocidade, gravidade }
+    const trajetoria = calcularPrevia(parametros)
+    const bolaAcimaDaTela = posicaoBola.y < -RAIO_BOLA && posicaoBola.x <= LARGURA
+    const tempoEfeito = useTempoDoEfeito(resultado === "capturado")
+    const absorcao = limitar(tempoEfeito / DURACAO_ABSORCAO)
+    const progressoEstrelas = limitar((tempoEfeito - INICIO_ESTRELAS) / DURACAO_ESTRELAS)
+    const rotacaoEmPe = Math.round(posicaoBola.rotacao / 360) * 360
+    const rotacaoBola = posicaoBola.rotacao + (rotacaoEmPe - posicaoBola.rotacao) * suavizar(absorcao)
 
     useEffect(() => {
         if (!lancamento) return
@@ -159,14 +307,14 @@ function ProjectileGame() {
                 const posicao = posicaoNoTempo(lancamento, instante)
                 const distancia = Math.hypot(posicao.x - pokemon.x, posicao.y - pokemon.y)
 
-                if (distancia <= RAIO_BOLA + RAIO_POKEMON) {
-                    setPosicaoBola(posicao)
+                if (distancia <= RAIO_BOLA + pokemon.raio) {
+                    setPosicaoBola(bolaNoTempo(lancamento, instante))
                     setResultado("capturado")
                     return
                 }
 
                 if (posicao.x > LARGURA + RAIO_BOLA) {
-                    setPosicaoBola(posicao)
+                    setPosicaoBola(bolaNoTempo(lancamento, instante))
                     setResultado("errou")
                     return
                 }
@@ -176,7 +324,7 @@ function ProjectileGame() {
                 tempoVerificado += PASSO_COLISAO
             }
 
-            setPosicaoBola(posicaoNoTempo(lancamento, t))
+            setPosicaoBola(bolaNoTempo(lancamento, t))
 
             if (t < duracao) {
                 frameId = requestAnimationFrame(animar)
@@ -196,18 +344,29 @@ function ProjectileGame() {
         setLancamento({ angulo, velocidade, gravidade })
     }
 
-    function voltarPokebola() {
-        if (resultado === "capturado") setPokemon(sortearPokemon())
-
+    function reposicionarPokebola() {
         setLancamento(null)
         setResultado(null)
-        setPosicaoBola({ x: INICIO_X, y: INICIO_Y })
+        setPosicaoBola(BOLA_PARADA)
+    }
+
+    function invocarPokemon() {
+        setPokemon(sortearPokemon(pokemon))
+        reposicionarPokebola()
+    }
+
+    function voltarPokebola() {
+        if (resultado === "capturado") {
+            invocarPokemon()
+        } else {
+            reposicionarPokebola()
+        }
     }
 
     const controles = [
-        { nome: "Ângulo (θ)", valor: angulo, unidade: "°", min: 0, max: 90, alterar: setAngulo },
-        { nome: "Velocidade inicial (v₀)", valor: velocidade, unidade: " m/s", min: 0, max: 30, alterar: setVelocidade },
-        { nome: "Gravidade (g)", valor: gravidade, unidade: " m/s²", min: 1, max: 20, alterar: setGravidade }
+        { nome: "Ângulo (θ)", valor: angulo, unidade: "°", ...LIMITES.angulo, alterar: setAngulo },
+        { nome: "Velocidade inicial (v₀)", valor: velocidade, unidade: " m/s", ...LIMITES.velocidade, alterar: setVelocidade },
+        { nome: "Gravidade (g)", valor: gravidade, unidade: " m/s²", ...LIMITES.gravidade, alterar: setGravidade }
     ]
 
     return (
@@ -229,13 +388,18 @@ function ProjectileGame() {
                                 strokeLinejoin="round"
                             />
 
-                            {resultado !== "capturado" && (
-                                <AlvoPokemon key={pokemon.id} pokemon={pokemon} />
+                            {absorcao < 1 && (
+                                <AlvoPokemon
+                                    key={pokemon.id}
+                                    pokemon={pokemon}
+                                    absorcao={absorcao}
+                                    destino={posicaoBola}
+                                />
                             )}
 
                             <g
                                 data-testid="bola"
-                                transform={`translate(${posicaoBola.x}, ${posicaoBola.y})`}
+                                transform={`translate(${posicaoBola.x}, ${posicaoBola.y}) rotate(${rotacaoBola})`}
                             >
                                 <title>Pokébola</title>
                                 <image
@@ -247,22 +411,39 @@ function ProjectileGame() {
                                     preserveAspectRatio="xMidYMid meet"
                                 />
                             </g>
+                            <Estrelas origem={posicaoBola} progresso={progressoEstrelas} />
+                            {bolaAcimaDaTela && (
+                                <polygon
+                                    data-testid="indicador"
+                                    points="0,6 -12,26 12,26"
+                                    transform={`translate(${posicaoBola.x}, 0)`}
+                                    fill="#FFFFFF"
+                                />
+                            )}
                         </svg>
 
                         {resultado && (
                             <p aria-live="polite" className="pointer-events-none absolute left-1/2 top-2 w-max max-w-[90%] -translate-x-1/2 rounded-full bg-[#29395D] px-4 py-1.5 text-center text-xs font-semibold sm:text-sm">
-                                {resultado === "capturado" ? "Pokémon capturado!" : "Não foi dessa vez. Ajuste e tente de novo."}
+                                {resultado === "capturado"
+                                    ? "Pokémon capturado!"
+                                    : `Não foi dessa vez. Alcance: ${formatarMetros(calcularAlcance(parametros))} · Altura máxima: ${formatarMetros(calcularAlturaMaxima(parametros))}`}
                             </p>
                         )}
+                    </div>
 
-                        <div className="flex justify-center py-2 sm:absolute sm:bottom-3 sm:left-1/2 sm:-translate-x-1/2 sm:py-0">
-                            <button
-                                type="button"
-                                onClick={lancamento ? voltarPokebola : lancarPokebola}
-                                className="whitespace-nowrap rounded-full bg-[#4779E8] px-5 py-1.5 text-xs font-semibold transition-colors hover:bg-blue-600 sm:px-8 sm:text-sm">
-                                {lancamento ? "VOLTAR POKEBOLA" : "LANÇAR POKEBOLA"}
-                            </button>
-                        </div>
+                    <div className="flex flex-wrap justify-center gap-2 bg-[#858585] px-2 py-2">
+                        <button
+                            type="button"
+                            onClick={lancamento ? voltarPokebola : lancarPokebola}
+                            className="whitespace-nowrap rounded-full bg-[#4779E8] px-5 py-1.5 text-xs font-semibold transition-colors hover:bg-blue-600 sm:px-8 sm:text-sm">
+                            {lancamento ? "VOLTAR POKEBOLA" : "LANÇAR POKEBOLA"}
+                        </button>
+                        <button
+                            type="button"
+                            onClick={invocarPokemon}
+                            className="whitespace-nowrap rounded-full bg-[#29395D] px-5 py-1.5 text-xs font-semibold transition-colors hover:bg-[#17264B] sm:px-8 sm:text-sm">
+                            NOVO POKÉMON
+                        </button>
                     </div>
 
                     <div className="grid grid-cols-1 gap-4 rounded-b-lg bg-[#17264B] p-3 sm:grid-cols-[minmax(0,0.85fr)_minmax(0,1.35fr)] sm:p-4">
@@ -298,6 +479,7 @@ function ProjectileGame() {
                         </div>
                     </div>
                     <Comments minigameId={2} />
+                    <Footer />
                 </div>
             </main>
         </div>

@@ -2,8 +2,54 @@ import { useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
 
 import Header from "../components/header"
-import PokeNewton from "../assets/PokeNewton.png"
+import PokeNewton from "../assets/pokenewtonRed.png"
 import API_URL from "../config/api"
+import Footer from "../components/Footer"
+
+const CLASSE_CAMPO = "h-[52px] w-full rounded-full border-2 border-white/80 bg-[#550F0F] px-5 text-white outline-none transition-colors placeholder:text-white/40 focus:border-[#EEFF07]"
+
+function IconeOlho({ aberto }) {
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8} aria-hidden="true">
+      <path strokeLinecap="round" strokeLinejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+      <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+      {!aberto && <path strokeLinecap="round" strokeLinejoin="round" d="M4 4l16 16" />}
+    </svg>
+  )
+}
+
+function Campo({ id, rotulo, children, ...props }) {
+  return (
+    <div className="flex flex-col gap-2">
+      <label htmlFor={id} className="pl-4 font-pixel text-sm text-white sm:text-base">
+        {rotulo}
+      </label>
+      <div className="relative">
+        <input
+          id={id}
+          required
+          className={`${CLASSE_CAMPO} ${children ? "pr-12" : ""}`}
+          {...props}
+        />
+        {children}
+      </div>
+    </div>
+  )
+}
+
+function BotaoVisibilidade({ visivel, onClick, rotulo }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={rotulo}
+      aria-pressed={visivel}
+      className="absolute right-4 top-1/2 -translate-y-1/2 cursor-pointer text-white/60 transition-colors hover:text-white"
+    >
+      <IconeOlho aberto={visivel} />
+    </button>
+  )
+}
 
 function Login() {
   const [email, setEmail] = useState("")
@@ -57,95 +103,81 @@ function Login() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#0E1631]">
+    <div className="flex min-h-screen w-full flex-col bg-[#731717]">
       <Header />
-      <main className="mx-auto mt-9 flex w-full max-w-6xl flex-1 items-center justify-center gap-10 p-4 md:justify-between">
-        <div className="w-full max-w-md rounded-xl p-8 shadow-md">
-          <p className="mb-6 text-center font-pixel text-2xl text-white">
-            Bem-vindo de volta!
-          </p>
 
-          <form onSubmit={handleSubmit} className="flex flex-col gap-4 font-nikukyu">
-            <div className="flex flex-col gap-1">
-              <label className="text-white">E-mail</label>
-              <input
+      <main className="grid flex-1 grid-cols-1 md:min-h-[680px] md:grid-cols-[46%_54%] lg:min-h-[max(680px,calc(100vh-74px))]">
+        <section className="flex flex-col items-center justify-center px-6 py-10">
+          <div className="w-full max-w-[500px]">
+            <p className="mx-auto mb-8 max-w-[420px] text-center font-pixel text-4xl leading-tight text-white drop-shadow-[0_5px_3px_rgba(0,0,0,0.55)] sm:text-5xl">
+              Bem-vindo de volta!
+            </p>
+
+            <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+              <Campo
+                id="email"
+                rotulo="Email"
                 type="email"
-                placeholder="Digite seu e-mail"
+                autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                required
-                className="w-full rounded-[40px] border border-slate-500/70 bg-[#141E3E] py-3 pr-12 pl-5 text-white outline-none transition-colors focus:border-[#4779E8]"
               />
-            </div>
 
-            <div className="flex flex-col gap-1.5">
-              <label className="pl-2 text-sm text-slate-200">Senha</label>
-              <div className="relative flex items-center">
-                <input
-                  type={mostrarSenha ? "text" : "password"}
-                  placeholder="Digite sua senha"
-                  value={senha}
-                  onChange={(e) => setSenha(e.target.value)}
-                  required
-                  className="w-full rounded-[40px] border border-slate-500/70 bg-[#141E3E] py-3 pr-12 pl-5 text-white outline-none transition-colors focus:border-[#4779E8]"
-                />
-                <button
-                  type="button"
+              <Campo
+                id="senha"
+                rotulo="Senha"
+                type={mostrarSenha ? "text" : "password"}
+                autoComplete="current-password"
+                value={senha}
+                onChange={(e) => setSenha(e.target.value)}
+              >
+                <BotaoVisibilidade
+                  visivel={mostrarSenha}
                   onClick={() => setMostrarSenha((prev) => !prev)}
-                  className="absolute right-4 cursor-pointer text-slate-400 transition-colors hover:text-white"
-                  aria-label="Alternar visibilidade da senha"
-                >
-                  {mostrarSenha ? (
-                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                    </svg>
-                  ) : (
-                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
-                    </svg>
-                  )}
-                </button>
-              </div>
-            </div>
+                  rotulo="Alternar visibilidade da senha"
+                />
+              </Campo>
 
-            <button
-              type="submit"
-              disabled={carregando}
-              className="mt-2 w-full cursor-pointer rounded-[40px] border border-[#000000] bg-[#050C25] py-3.5 text-center text-white transition-colors hover:border-[#4779E8] hover:bg-[#0B1742] disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {carregando ? "Entrando..." : "Entrar"}
-            </button>
-          </form>
+              <button
+                type="submit"
+                disabled={carregando}
+                className="mx-auto mt-6 min-h-[56px] w-full max-w-[290px] cursor-pointer rounded-full bg-[#DFC8C8] px-6 font-pixel text-2xl text-[#550F0F] shadow-[0_5px_8px_rgba(0,0,0,0.35)] transition-transform hover:scale-105 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {carregando ? "Entrando..." : "Entrar"}
+              </button>
+            </form>
 
-          {mensagem && (
-            <p className="mt-4 text-center text-sm text-white">
+            <p aria-live="polite" className="mt-4 min-h-[20px] text-center text-sm font-semibold text-white">
               {mensagem}
             </p>
-          )}
 
-          <p className="mt-5 text-center font-nikukyu text-white">
-            Ainda não possui uma conta?{" "}
-            <Link to="/register" className="text-blue-600">
-              Cadastre-se
-            </Link>
-          </p>
+            <p className="mt-2 text-center text-sm text-white">
+              Ainda não possui uma conta?{" "}
+              <Link to="/register" className="font-bold text-[#EEFF07] hover:underline">
+                Cadastre-se
+              </Link>
+            </p>
 
-          <div className="mt-4 text-center">
-            <Link to="/" className="text-sm text-slate-500">
-              Voltar para o início
-            </Link>
+            <p className="mt-3 text-center">
+              <Link to="/" className="text-sm text-white/60 hover:text-white">
+                Voltar para o início
+              </Link>
+            </p>
           </div>
-        </div>
+        </section>
 
-        <div className="hidden w-full max-w-[540px] justify-center md:flex">
+        <div className="relative hidden overflow-hidden md:block">
           <img
             src={PokeNewton}
-            alt="PokeNewton"
-            className="h-auto w-full rounded-xl object-contain"
+            alt="PokéNewton"
+            className="absolute inset-0 h-full w-full object-cover object-center"
           />
+          <div className="pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-black/75 to-transparent" />
+          <div className="pointer-events-none absolute inset-y-0 left-0 w-6 bg-gradient-to-b from-[#7E2323] via-[#FEA7A7] to-[#DB3434] lg:w-8" />
         </div>
       </main>
+
+      <Footer />
     </div>
   )
 }
