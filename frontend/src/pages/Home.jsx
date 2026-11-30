@@ -4,7 +4,7 @@ import Header from "../components/header"
 import minigames from "../data/minigames"
 import MinigameCard from "../components/MinigameCard"
 import pokeball from "../assets/bigPokeBall.png"
-import Footer from "../components/footer"
+import Footer from "../components/Footer"
 
 function Home() {
     const jogosRef = useRef(null)

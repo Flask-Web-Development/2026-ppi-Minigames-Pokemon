@@ -2,13 +2,13 @@ import { useState, useRef, useEffect, useMemo } from "react"
 import { Link } from "react-router-dom"
 import Header from "../../components/header"
 import Comments from "../../components/Comments"
-import Footer from "../../components/footer"
+import Footer from "../../components/Footer"
 import {
     LARGURA, RAIO_POKEMON, ESCALA_PX_METRO, ALTURA_REFERENCIA, PASSO, LIMITES_EDITOR,
     curvaPorPontos, criarPista, validarPontos, ajustarPosicao, posicaoInicial,
     criarEstado, calcularEnergias, avancar
 } from "./energyPhysics"
-import voltorb from "../../assets/voltorb.png"
+import voltorb from "../../assets/Voltorb.png"
 import electrode from "../../assets/electrode.png"
 import minior from "../../assets/minior.png"
 
