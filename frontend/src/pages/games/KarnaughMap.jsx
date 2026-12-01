@@ -19,6 +19,12 @@ function ordemGray(bits) {
     )
 }
 
+function paraBits(valor, quantidade) {
+    return quantidade === 0
+        ? []
+        : [...valor.toString(2).padStart(quantidade, "0")]
+}
+
 function gerarMapa(entradas, tabela) {
     const quantidade = entradas.length
     const bitsLinhas = Math.floor(quantidade / 2)
@@ -34,8 +40,8 @@ function gerarMapa(entradas, tabela) {
 
         for (const coluna of valoresColunas) {
             const combinacao = [
-                ...linha.toString(2).padStart(bitsLinhas, "0"),
-                ...coluna.toString(2).padStart(bitsColunas, "0")
+                ...paraBits(linha, bitsLinhas),
+                ...paraBits(coluna, bitsColunas)
             ]
 
             const valores = {}
@@ -193,12 +199,12 @@ function KarnaughMap({ entradas, tabela }) {
                 </p>
     
                 <p className="text-sm text-gray-600">
-                    O mapa de Karnaugh automático está disponível apenas
-                    para funções com até 4 entradas.
+                    O mapa de Karnaugh deste jogo funciona com até
+                    4 entradas.
                 </p>
     
                 <p className="mt-2 text-sm text-gray-500">
-                    Você ainda pode utilizar a tabela-verdade normalmente.
+                    Você ainda pode usar a tabela-verdade para resolver a fase.
                 </p>
             </div>
         )
@@ -209,10 +215,31 @@ function KarnaughMap({ entradas, tabela }) {
                 Mapa de Karnaugh
             </p>
 
-            <p className="mb-5 text-xs text-gray-600">
-                Clique nas células para alternar entre vazio, 0 e 1.
-                Preencha o mapa e verifique suas respostas.
-            </p>
+            <div className="mb-5 space-y-2 text-sm leading-relaxed">
+                <p>
+                    O mapa de Karnaugh é a tabela-verdade organizada de outra forma. Cada quadrado representa uma linha da tabela, e ele ajuda a encontrar uma expressão mais simples para o circuito.
+                </p>
+                <ol className="list-decimal space-y-1 pl-5">
+                    <li>
+                        Leia os nomes das linhas e das colunas. Uma letra <span className="font-bold">sem barra</span> vale 1. Uma letra <span className="font-bold">com barra em cima</span> vale 0.
+                    </li>
+                    <li>
+                        Para cada linha da tabela-verdade, encontre o quadrado com os mesmos valores e marque nele o resultado de S.
+                    </li>
+                    <li>
+                        Clique em um quadrado para alternar entre vazio, 0 e 1.
+                    </li>
+                    <li>
+                        Preencha todos os quadrados e clique em VERIFICAR.
+                    </li>
+                </ol>
+                <p className="rounded-lg bg-[#FFE5E5] p-3">
+                    <span className="font-bold">Exemplo com A e B:</span> se a tabela mostra que S = 1 quando A = 1 e B = 0, procure o quadrado em que A aparece sem barra e <span className="font-bold" style={{ textDecoration: "overline", textDecorationThickness: "2px" }}>B</span> aparece com barra. Depois, marque 1 nele.
+                </p>
+                <p>
+                    <span className="font-bold">Como a expressão fica menor:</span> os quadrados vizinhos com 1 são reunidos em grupos de 2, 4, 8 ou 16 (um quadrado sem par forma um grupo sozinho). As bordas opostas do mapa também contam como vizinhas. Se uma letra aparece com e sem barra dentro do mesmo grupo, ela sai daquela parte da expressão. Quando o mapa estiver correto, as cores mostrarão os grupos. Se um quadrado fizer parte de mais de um grupo, apenas uma das cores aparecerá nele.
+                </p>
+            </div>
 
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(220px,0.7fr)]">
                 <div className="flex flex-col justify-center rounded-xl bg-[#FFE5E5] p-3 sm:p-5">
@@ -332,11 +359,11 @@ function KarnaughMap({ entradas, tabela }) {
                                 : "text-amber-700"
                         }`}>
                             {mapaCorreto
-                                ? "Mapa preenchido corretamente!"
-                                : `${acertos} de ${total} células corretas. ${
+                                ? "Muito bem! O mapa está correto."
+                                : `Você acertou ${acertos} de ${total} quadrados. ${
                                     completo
-                                        ? "Revise as células destacadas."
-                                        : "Ainda existem células vazias."
+                                        ? "Revise os que estão com contorno vermelho."
+                                        : "Ainda há quadrados vazios."
                                 }`}
                         </p>
                     )}
@@ -356,7 +383,7 @@ function KarnaughMap({ entradas, tabela }) {
                             </div>
 
                             <p className="mt-4 text-center text-xs text-gray-600">
-                                Obtida a partir dos agrupamentos do mapa.
+                                Ela foi montada a partir dos grupos de quadrados com 1.
                             </p>
                         </>
                     ) : (
@@ -368,7 +395,7 @@ function KarnaughMap({ entradas, tabela }) {
                             </div>
 
                             <p className="mt-4 max-w-[220px] text-center text-sm text-gray-600">
-                                A expressão simplificada será exibida após o preenchimento correto do mapa.
+                                Preencha o mapa corretamente e clique em VERIFICAR para ver a expressão.
                             </p>
                         </>
                     )}
