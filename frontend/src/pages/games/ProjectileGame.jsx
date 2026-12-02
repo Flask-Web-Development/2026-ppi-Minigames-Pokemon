@@ -596,7 +596,7 @@ function ProjectileGame() {
     function reposicionarPokebola() {
         tempoRef.current = 0
         setTempo(0)
-        setPausado(false)
+        setPausado(true)
         setLancamento(null)
         setResultado(null)
     }
@@ -774,12 +774,6 @@ function ProjectileGame() {
                             <div className="ml-auto flex items-center gap-1">
                                 <BotaoBarra rotulo={textoAcao} onClick={acaoPrincipal}>
                                     <Icone preenchido d={emVoo && !pausado ? "M7 5h3v14H7zM14 5h3v14h-3z" : "M7 4l13 8-13 8z"} />
-                                </BotaoBarra>
-                                <BotaoBarra
-                                    rotulo="Mostrar ou ocultar o menu"
-                                    aria-expanded={mostrarMenu}
-                                    onClick={() => setMostrarMenu((atual) => !atual)}>
-                                    <Icone d="M5 7h14M5 12h14M5 17h14" />
                                 </BotaoBarra>
                                 <BotaoBarra rotulo="Reiniciar lançamento" onClick={reiniciar}>
                                     <Icone d="M20 12a8 8 0 1 1-2.4-5.7M20 4v5h-5" />

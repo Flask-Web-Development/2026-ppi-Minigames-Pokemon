@@ -23,7 +23,7 @@ const minigames = [
         description: 'Aprenda eletrônica e uso de portas lógicas',
         pokemon: 'magnemite',
         color: '#BDBD27',
-        details: "Use portas lógicas e eletricidade para conseguir chegar a um resultado pre-defenido ou monte seu circuito livremente!",
+        details: "Use portas lógicas e eletricidade para conseguir chegar a um resultado pre-defenido, utilize e aprenda sobre o mapa de Karnaugh para otimizar seu circuito!",
         image: "..."
     }
 ]

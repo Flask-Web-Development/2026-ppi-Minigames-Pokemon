@@ -64,9 +64,9 @@ function Home() {
                     className="flex-1 bg-[#FFE5E5]"
                 >
                     <div className="mx-auto w-full max-w-[1440px] px-6 py-12 lg:px-[60px] lg:py-16">
-                        <h2 className="text-2xl font-bold text-[#18244B]">
+                        <p className="text-2xl font-bold text-[#18244B]">
                             Jogos
-                        </h2>
+                        </p>
 
                         <p className="mt-2 text-sm text-[#18244B]/70">
                             Cada jogo ensina um conceito diferente.

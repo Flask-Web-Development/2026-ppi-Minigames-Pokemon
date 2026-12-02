@@ -258,7 +258,7 @@ function passoNaPista(e, pista, gravidade, friccao, dt) {
     }
 
     const aGravidade = (5 / 7) * g * p.ty
-    const aResistencia = friccao * normal
+    const aResistencia = (5 / 7) * friccao * normal
     let novaV
 
     if (Math.abs(v) < 0.5 && Math.abs(aGravidade) <= aResistencia + 1e-6) {
@@ -284,7 +284,7 @@ function passoNaPista(e, pista, gravidade, friccao, dt) {
         vy: q.ty * novaV,
         omega: novaV / RAIO_POKEMON,
         contato: !saiu,
-        parado: !saiu && novaV === 0 && Math.abs((5 / 7) * g * q.ty) <= friccao * g * q.tx + 1e-6
+        parado: !saiu && novaV === 0 && Math.abs(g * q.ty) <= friccao * g * q.tx + 1e-6
     }
 }
 
