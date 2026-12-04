@@ -14,13 +14,15 @@ async function lerJson(response) {
 
 function formatarData(data) {
     const momento = new Date(data)
-    const hora = momento.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })
+    const hora = momento.toLocaleTimeString("pt-BR", {
+        hour: "2-digit",
+        minute: "2-digit"
+    })
 
     if (momento.toDateString() === new Date().toDateString()) return hora
 
     return `${momento.toLocaleDateString("pt-BR")} ${hora}`
 }
-
 
 function MenuOpcoes({ aberto, onAlternar, onExcluir, excluindo, rotulo }) {
     return (
