@@ -4,6 +4,7 @@ import Header from "../../components/header"
 import Comments from "../../components/Comments"
 import Footer from "../../components/Footer"
 import KarnaughMap from "./KarnaughMap"
+import { GuiaPortas, GuiaSimplificacao } from "./LogicGuides"
 
 const CHAVE_LOGIN = "access_token"
 const ID_MINIGAME = 3
@@ -107,13 +108,13 @@ const FASES = [
         entradas: ["A", "B"],
         portas: ["OR"],
         saida: ({ A, B }) => A | B,
-        dica: "Observe em quais linhas a saída vale 1. Basta uma das entradas estar ligada?"
+        dica: "Observe as linhas em que a saída vale 1. Basta uma das entradas estar ligada?"
     },
     {
         entradas: ["A", "B"],
         portas: ["AND"],
         saida: ({ A, B }) => A & B,
-        dica: "Agora a saída só liga em uma situação específica."
+        dica: "Agora a saída liga em apenas uma situação. Como estão as entradas nesse caso?"
     },
     {
         entradas: ["A"],
@@ -125,13 +126,13 @@ const FASES = [
         entradas: ["A", "B"],
         portas: ["OR", "NOT"],
         saida: ({ A, B }) => 1 - (A | B),
-        dica: "A saída é o contrário de uma porta que você já conhece."
+        dica: "A saída mostra o contrário do resultado de uma porta que você já conhece."
     },
     {
         entradas: ["A", "B"],
         portas: BASICAS,
         saida: ({ A, B }) => A & (1 - B),
-        dica: "Só uma linha liga a saída. Talvez uma das entradas precise ser invertida."
+        dica: "A saída liga em apenas uma linha. Será que uma das entradas precisa ser invertida?"
     },
     {
         entradas: ["A", "B", "C"],
@@ -143,25 +144,25 @@ const FASES = [
         entradas: ["A", "B"],
         portas: BASICAS,
         saida: ({ A, B }) => A ^ B,
-        dica: "A saída liga quando as entradas são diferentes. Um ponto pode alimentar várias portas."
+        dica: "A saída liga quando as entradas são diferentes. De um mesmo ponto, você pode puxar fios para várias portas."
     },
     {
         entradas: ["A", "B", "C"],
         portas: BASICAS,
         saida: ({ A, B, C }) => (A & B) | (A & C) | (B & C),
-        dica: "É uma votação: a saída segue a maioria das entradas."
+        dica: "Pense em uma votação: a saída segue o valor que aparece na maioria das entradas."
     },
     {
         entradas: ["A", "B", "C"],
         portas: ["AND", "OR", "NOT", "NAND", "NOR"],
         saida: ({ A, B, C }) => (A & (1 - C)) | (B & C),
-        dica: "C funciona como um seletor. Compare a saída quando C = 0 e quando C = 1."
+        dica: "C funciona como uma chave de escolha. Compare a saída quando C = 0 e quando C = 1."
     },
     {
         entradas: ["A", "B", "C", "D"],
         portas: Object.keys(PORTAS),
         saida: ({ A, B, C, D }) => (A ^ B) & (1 - (C & D)),
-        dica: "Divida o problema: analise primeiro o par A e B, depois o par C e D."
+        dica: "Resolva por partes: observe primeiro a dupla A e B e depois a dupla C e D."
     }
 ]
 
@@ -624,7 +625,7 @@ function Fase({ numero, concluida, maiorConcluida, faseLiberada, onConcluir, onI
                         dependeDe(arraste.origem, portaDestino, fios)
                     ) {
                         setMensagem(
-                            "Essa ligação criaria um ciclo no circuito."
+                            "Essa ligação não é permitida, pois o sinal ficaria voltando para a mesma porta."
                         )
                     } else {
                         setFios((atuais) => ({
@@ -680,7 +681,7 @@ function Fase({ numero, concluida, maiorConcluida, faseLiberada, onConcluir, onI
     function verificar() {
         if (!fios.S) {
             setResultado(null)
-            setMensagem("Ligue um fio até a saída S.")
+            setMensagem("Falta ligar um fio até a saída S.")
             return
         }
 
@@ -691,7 +692,7 @@ function Fase({ numero, concluida, maiorConcluida, faseLiberada, onConcluir, onI
         if (saidas.includes(null)) {
             setResultado(null)
             setMensagem(
-                "Há uma porta ligada à saída com entrada sem fio."
+                "Ainda falta um fio. Confira as entradas das portas que estão ligadas até S."
             )
             return
         }
@@ -708,8 +709,8 @@ function Fase({ numero, concluida, maiorConcluida, faseLiberada, onConcluir, onI
             passou
                 ? numero === TOTAL_FASES
                     ? "Parabéns! Você concluiu todas as fases!"
-                    : "Circuito correto! Fase concluída."
-                : `${acertos} de ${tabela.length} linhas corretas. Tente novamente.`
+                    : "Muito bem! Seu circuito está correto."
+                : `Seu circuito acertou ${acertos} de ${tabela.length} linhas. Veja na tabela onde o resultado ficou diferente e tente de novo.`
         )
 
         if (passou) {
@@ -780,10 +781,10 @@ function Fase({ numero, concluida, maiorConcluida, faseLiberada, onConcluir, onI
                                 onClick={() => setMostrarFases((atual) => !atual)}>
                                 <Icone d="M5 7h14M5 12h14M5 17h14" />
                             </BotaoBarra>
-                            <BotaoBarra rotulo="Reiniciar circuito" onClick={limparCircuito}>
+                            <BotaoBarra rotulo="Recomeçar circuito" onClick={limparCircuito}>
                                 <Icone d="M20 12a8 8 0 1 1-2.4-5.7M20 4v5h-5" />
                             </BotaoBarra>
-                            <BotaoBarra rotulo="Verificar circuito" onClick={verificar}>
+                            <BotaoBarra rotulo="Testar circuito" onClick={verificar}>
                                 <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden="true">
                                     <path d="M7 4l13 8-13 8z" />
                                 </svg>
@@ -829,7 +830,7 @@ function Fase({ numero, concluida, maiorConcluida, faseLiberada, onConcluir, onI
                             className="block w-full min-w-[640px] select-none">
                             {portas.length === 0 && (
                                 <text x={LARGURA / 2} y={ALTURA / 2 + 5} textAnchor="middle" fill="#FFFFFF" opacity="0.8" fontSize="16" pointerEvents="none">
-                                    Arraste as portas para o campo
+                                    Arraste as portas até aqui
                                 </text>
                             )}
 
@@ -1010,7 +1011,7 @@ function Fase({ numero, concluida, maiorConcluida, faseLiberada, onConcluir, onI
                                     ? "text-yellow-300"
                                     : "text-white/60"
                         }`}>
-                        {mensagem || "Monte o circuito e clique em ▶ para verificar."}
+                        {mensagem || "Monte o circuito e clique em ▶ para testar."}
                     </p>
 
                     {podeAvancar && (
@@ -1029,12 +1030,12 @@ function Fase({ numero, concluida, maiorConcluida, faseLiberada, onConcluir, onI
                     <div className={`order-2 lg:order-1 ${classeCartao}`}>
                         <div className="bg-[#731717] px-3 py-3 text-white">
                             <p className="text-sm font-bold text-[#EEFF07]">Fase {numero}</p>
-                            <p className="mt-1 text-sm font-bold">Monte um circuito que gere a coluna S</p>
+                            <p className="mt-1 text-sm font-bold">Monte um circuito que produza os resultados da coluna S</p>
                             <p className="mt-1 text-xs text-white/85">{fase.dica}</p>
                         </div>
 
                         <div className="p-3">
-                            <p className="mb-2 text-center text-xs font-bold">Tabela da verdade</p>
+                            <p className="mb-2 text-center text-xs font-bold">Tabela-verdade</p>
                             <table className="w-full overflow-hidden rounded-md text-center text-xs">
                                 <thead className="bg-[#731717] text-white">
                                     <tr>
@@ -1042,7 +1043,7 @@ function Fase({ numero, concluida, maiorConcluida, faseLiberada, onConcluir, onI
                                             <th key={nome} className="py-1.5">{nome}</th>
                                         ))}
                                         <th className="py-1.5">S</th>
-                                        {resultado && <th className="py-1.5">Sua S</th>}
+                                        {resultado && <th className="py-1.5">Sua saída</th>}
                                     </tr>
                                 </thead>
 
@@ -1108,10 +1109,15 @@ function Fase({ numero, concluida, maiorConcluida, faseLiberada, onConcluir, onI
                         </summary>
 
                         <div className="space-y-2 px-3 pb-3 text-xs leading-relaxed">
-                            <p>Cada sinal vale 0 (desligado) ou 1 (ligado). A saída S deve seguir a tabela da verdade em todas as linhas.</p>
-                            <p>Arraste uma porta para o campo, ou toque nela. Depois, arraste a partir do ponto de uma entrada, ou da saída de uma porta, até a entrada de outra porta ou até S.</p>
-                            <p>Clique em ▶ para verificar. Para apagar um fio, clique nele. Para remover uma porta, clique no × vermelho.</p>
+                            <p><span className="font-bold">Objetivo:</span> montar um circuito em que a saída S mostre os mesmos resultados da tabela-verdade, em todas as linhas. Nos sinais, 0 significa desligado e 1 significa ligado.</p>
+                            <ol className="list-decimal space-y-1 pl-4">
+                                <li>Arraste uma porta até o campo, ou toque nela para adicioná-la.</li>
+                                <li>Para criar um fio, arraste a partir do ponto de uma entrada (como A) ou da saída de uma porta. Solte na entrada de outra porta ou em S.</li>
+                                <li>Quando terminar, clique em ▶, no topo do jogo, para testar o circuito.</li>
+                            </ol>
+                            <p><span className="font-bold">Para corrigir:</span> clique em um fio para apagá-lo ou no × vermelho para remover uma porta. Para recomeçar, use o botão ⟳ ou o botão Limpar.</p>
                             <p>No celular, deslize o campo para o lado para vê-lo por inteiro.</p>
+                            <p><span className="font-bold">Precisa de ajuda?</span> Consulte as ferramentas abaixo do jogo: o mapa de Karnaugh, o guia das portas lógicas e o guia de simplificação de expressões.</p>
                         </div>
                     </details>
                 </aside>
@@ -1132,7 +1138,7 @@ function Fase({ numero, concluida, maiorConcluida, faseLiberada, onConcluir, onI
                     onClick={() => setMostrarMapa((atual) => !atual)}
                     aria-expanded={mostrarMapa}
                     className="w-full rounded-lg bg-[#731717] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#8F1D1D]">
-                    {mostrarMapa ? "OCULTAR MAPA" : "EXIBIR MAPA DE KARNAUGH"}
+                    {mostrarMapa ? "OCULTAR MAPA DE KARNAUGH" : "EXIBIR MAPA DE KARNAUGH"}
                 </button>
 
                 {mostrarMapa && (
@@ -1254,7 +1260,7 @@ function LogicGates() {
                 console.error("Erro ao salvar progresso:", erro)
 
                 window.alert(
-                    "Não foi possível salvar seu progresso. Consulte o console."
+                    "Não conseguimos salvar seu progresso. Quando você voltar, esta fase poderá aparecer como não concluída."
                 )
             })
         }
@@ -1273,18 +1279,25 @@ function LogicGates() {
             <main className="mx-auto w-full max-w-[1440px] flex-1 px-3 py-6 sm:px-6 lg:px-8 lg:py-10">
                 {carregando ? (
                     <p className="text-center text-sm">
-                        Carregando progresso...
+                        Carregando seu progresso...
                     </p>
                 ) : (
-                    <Fase
-                        key={faseAtual}
-                        numero={faseAtual}
-                        concluida={faseAtual <= maiorConcluida}
-                        maiorConcluida={maiorConcluida}
-                        faseLiberada={faseLiberada}
-                        onConcluir={concluirFase}
-                        onIrPara={irParaFase}
-                    />
+                    <>
+                        <Fase
+                            key={faseAtual}
+                            numero={faseAtual}
+                            concluida={faseAtual <= maiorConcluida}
+                            maiorConcluida={maiorConcluida}
+                            faseLiberada={faseLiberada}
+                            onConcluir={concluirFase}
+                            onIrPara={irParaFase}
+                        />
+
+                        <div className="mt-3 space-y-3">
+                            <GuiaPortas portas={PORTAS} Simbolo={SimboloPorta} />
+                            <GuiaSimplificacao />
+                        </div>
+                    </>
                 )}
 
                 <div className="mt-8">
@@ -1303,8 +1316,8 @@ function LogicGates() {
                         className="w-full max-w-sm rounded-lg bg-white p-5 text-center text-[#18244B] shadow-xl"
                     >
                         <p className="text-sm font-semibold sm:text-base">
-                            Atenção, sem login seu progresso será perdido
-                            ao sair da página
+                            Atenção: sem fazer login, você perderá seu
+                            progresso ao sair da página.
                         </p>
 
                         <button

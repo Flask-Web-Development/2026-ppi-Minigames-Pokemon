@@ -4,6 +4,10 @@ import Header from "../../components/header"
 import Comments from "../../components/Comments"
 import Footer from "../../components/Footer"
 import {
+    CARTAO, formatar, narrar, Narracao, LegendaEnergias, FormulasAoVivo,
+    Historico, Experimentos, Conceitos
+} from "./EnergyPanels"
+import {
     LARGURA, RAIO_POKEMON, ESCALA_PX_METRO, ALTURA_REFERENCIA, PASSO, LIMITES_EDITOR,
     curvaPorPontos, criarPista, validarPontos, ajustarPosicao, posicaoInicial,
     criarEstado, calcularEnergias, avancar
@@ -56,6 +60,8 @@ const PISTAS = {
 
 const IDS_PISTAS = Object.keys(PISTAS)
 
+const MAXIMO_HISTORICO = 6
+
 const PONTOS_PADRAO = pontos([[80, 110], [300, 300], [520, 220], [740, 320], [920, 170]])
 
 const limitar = (v, min, max) => Math.min(Math.max(v, min), max)
@@ -99,13 +105,11 @@ function Vetor({ centro, eixo, velocidade }) {
                 strokeWidth="4"
                 paintOrder="stroke">
                 v<tspan fontSize="11" dy="3">{horizontal ? "x" : "y"}</tspan>
-                <tspan dy="-3"> {(Math.abs(velocidade) / ESCALA_PX_METRO).toFixed(1)} m/s</tspan>
+                <tspan dy="-3"> {formatar(Math.abs(velocidade) / ESCALA_PX_METRO)} m/s</tspan>
             </text>
         </g>
     )
 }
-
-const CARTAO = "rounded-lg border border-[#731717]/15 bg-white shadow-sm"
 
 function BotaoBarra({ rotulo, children, ...props }) {
     return (
@@ -152,7 +156,7 @@ function Alternador({ nome, ativo, onAlterar }) {
     )
 }
 
-function Controle({ nome, texto, ...props }) {
+function Controle({ nome, texto, dica, ...props }) {
     return (
         <label className="block py-2">
             <span className="flex justify-between text-xs">
@@ -164,6 +168,7 @@ function Controle({ nome, texto, ...props }) {
                 className="mt-2 w-full accent-[#731717] disabled:opacity-50"
                 {...props}
             />
+            {dica && <span className="mt-1 block text-[11px] leading-snug text-gray-500">{dica}</span>}
         </label>
     )
 }
@@ -202,9 +207,10 @@ function EnergyGame() {
 
     const [mostrarMenu, setMostrarMenu] = useState(true)
     const [mostrarAjuda, setMostrarAjuda] = useState(false)
-    const [telaCheia, setTelaCheia] = useState(false)
 
     const [invertido, setInvertido] = useState(false)
+    const [historico, setHistorico] = useState([])
+    const [resultado, setResultado] = useState(null)
 
     const personalizada = pistaSelecionada === "personalizada"
 
@@ -231,6 +237,8 @@ function EnergyGame() {
     const arrasteRef = useRef(null)
     const svgRef = useRef(null)
     const areaJogoRef = useRef(null)
+    const corridaRef = useRef(null)
+    const totalCorridasRef = useRef(0)
 
     const executando = status === "executando"
 
@@ -239,7 +247,42 @@ function EnergyGame() {
         setQuadro(estado)
     }
 
+    function registrarCorrida(motivo) {
+        const corrida = corridaRef.current
+
+        if (!corrida) return
+
+        corridaRef.current = null
+
+        const duracao = corrida.passos * PASSO
+        const perda = (corrida.termica / Math.max(corrida.energiaInicial, 0.000001)) * 100
+
+        if (motivo !== "interrompida") setResultado({ motivo, perda })
+
+        if (motivo === "interrompida" && corrida.passos < 60) return
+
+        totalCorridasRef.current += 1
+
+        const registro = {
+            numero: totalCorridasRef.current,
+            fase: corrida.fase,
+            massa: corrida.massa,
+            friccao: corrida.friccao,
+            gravidade: corrida.gravidade,
+            energiaInicial: corrida.energiaInicial,
+            velocidadeMaxima: corrida.velocidadeMaxima,
+            termica: corrida.termica,
+            perda,
+            duracao,
+            motivo
+        }
+
+        setHistorico((atuais) => [registro, ...atuais].slice(0, MAXIMO_HISTORICO))
+    }
+
     function preparar(posicao) {
+        registrarCorrida("interrompida")
+        setResultado(null)
         setInvertido(false)
         energiaInicialRef.current = null
         atualizarEstado(criarEstado(posicao))
@@ -253,6 +296,18 @@ function EnergyGame() {
 
         lancamentoRef.current = { x: posicao.x, y: posicao.y }
         energiaInicialRef.current = potencial + cinetica
+        setResultado(null)
+
+        corridaRef.current = {
+            fase: PISTAS[pistaSelecionada].nome,
+            massa,
+            friccao,
+            gravidade,
+            energiaInicial: potencial + cinetica,
+            velocidadeMaxima: 0,
+            termica: 0,
+            passos: 0
+        }
         atualizarEstado(estado)
         setStatus("executando")
     }
@@ -411,25 +466,30 @@ function EnergyGame() {
         }
     }
 
-    function alternarTelaCheia() {
-        const acao = document.fullscreenElement
-            ? document.exitFullscreen()
-            : areaJogoRef.current.requestFullscreen()
+    function prepararExperimento(valores) {
+        arrasteRef.current = null
+        setPistaSelecionada(valores.pista)
+        setPontoAtivo(null)
+        setAvisoEditor("")
+        setMassa(valores.massa)
+        setFriccao(valores.friccao)
+        setGravidade(valores.gravidade)
+        setMostrarMenu(true)
+        setMostrarGrafico(true)
 
-        acao?.catch((erro) => console.error("Erro na tela cheia:", erro))
+        if (valores.vetores) setMostrarVetores(true)
+
+        preparar(posicaoInicial(criarPista(
+            valores.pista === "personalizada"
+                ? curvaPorPontos(pontosEditados)
+                : PISTAS[valores.pista].segmentos
+        )))
+
+        areaJogoRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })
     }
 
-    useEffect(() => {
-        function atualizarTelaCheia() {
-            setTelaCheia(document.fullscreenElement === areaJogoRef.current)
-        }
 
-        document.addEventListener("fullscreenchange", atualizarTelaCheia)
 
-        return () => {
-            document.removeEventListener("fullscreenchange", atualizarTelaCheia)
-        }
-    }, [])
 
     useEffect(() => {
         if (!executando) return
@@ -447,14 +507,31 @@ function EnergyGame() {
 
             let estado = estadoRef.current
 
+            const corrida = corridaRef.current
+
             while (acumulado >= PASSO && !estado.parado) {
                 estado = avancar(estado, pista, gravidade, friccao)
                 acumulado -= PASSO
+
+                if (corrida) {
+                    corrida.passos += 1
+                    corrida.velocidadeMaxima = Math.max(
+                        corrida.velocidadeMaxima,
+                        Math.hypot(estado.vx, estado.vy) / ESCALA_PX_METRO
+                    )
+                }
+            }
+
+            if (corrida && estado.contato) {
+                corrida.termica = calcularEnergias(
+                    estado, corrida.massa, corrida.gravidade, corrida.energiaInicial
+                ).termica
             }
 
             atualizarEstado(estado)
 
             if (estado.parado) {
+                registrarCorrida(estado.y >= ALTURA_REFERENCIA ? "chao" : "parou")
                 setStatus("terminada")
                 return
             }
@@ -487,7 +564,6 @@ function EnergyGame() {
 
     const bloqueado = status !== "pronta"
     const indicePista = IDS_PISTAS.indexOf(pistaSelecionada)
-    const podeTelaCheia = document.fullscreenEnabled
 
     return (
         <div
@@ -502,7 +578,7 @@ function EnergyGame() {
                         mostrarMenu
                             ? "lg:grid-cols-[250px_minmax(0,1fr)_240px]"
                             : "lg:grid-cols-[minmax(0,1fr)_240px]"
-                    } ${telaCheia ? "content-start overflow-auto bg-[#FFE5E5] p-3" : ""}`}>
+                    }`}>
 
                     {mostrarMenu && (
                         <aside className={`order-2 p-3 lg:order-1 ${CARTAO}`}>
@@ -529,7 +605,8 @@ function EnergyGame() {
 
                                 <Controle
                                     nome="Massa"
-                                    texto={`${massa.toFixed(1)} kg`}
+                                    texto={`${formatar(massa)} kg`}
+                                    dica="Muda o valor das energias, não o movimento."
                                     min="0.5"
                                     max="10"
                                     step="0.5"
@@ -538,8 +615,9 @@ function EnergyGame() {
                                     onChange={(e) => setMassa(Number(e.target.value))}
                                 />
                                 <Controle
-                                    nome="Fricção"
-                                    texto={`${friccao.toFixed(3)} μ`}
+                                    nome="Resistência"
+                                    texto={`μ = ${formatar(friccao, 3)}`}
+                                    dica="Quanto maior, mais energia vira calor no caminho."
                                     min="0"
                                     max="0.1"
                                     step="0.005"
@@ -549,7 +627,8 @@ function EnergyGame() {
                                 />
                                 <Controle
                                     nome="Gravidade"
-                                    texto={`${gravidade.toFixed(1)} m/s²`}
+                                    texto={`${formatar(gravidade)} m/s²`}
+                                    dica="Terra: 9,8. Marte: 3,7. Lua: 1,6."
                                     min="1"
                                     max="20"
                                     step="0.1"
@@ -662,13 +741,6 @@ function EnergyGame() {
                                     onClick={() => setMostrarAjuda((atual) => !atual)}>
                                     <Icone d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01" />
                                 </BotaoBarra>
-                                {podeTelaCheia && (
-                                    <BotaoBarra
-                                        rotulo={telaCheia ? "Sair da tela cheia" : "Tela cheia"}
-                                        onClick={alternarTelaCheia}>
-                                        <Icone d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" />
-                                    </BotaoBarra>
-                                )}
                             </div>
                         </div>
 
@@ -765,7 +837,7 @@ function EnergyGame() {
                                         Acompanhe o movimento de um Pokémon esférico por diferentes pistas e observe como as energias se transformam durante o percurso.
                                     </p>
                                     <p className="mb-2">
-                                        Arraste o Pokémon para escolher a posição inicial e clique em ▶. Experimente alterar a massa, a resistência ao rolamento e a gravidade para investigar o comportamento do sistema.
+                                        Arraste o Pokémon para escolher a posição inicial e clique em ▶. Experimente alterar a massa, a resistência ao rolamento e a gravidade. Repare que a massa não muda a trajetória, só o valor das energias.
                                     </p>
                                     <p className="mb-2">
                                         Em "Minha rampa", arraste os pontos brancos para mudar o formato. Use os botões para adicionar ou remover pontos.
@@ -773,8 +845,11 @@ function EnergyGame() {
                                     <p className="mb-2">
                                         As setas mostram as componentes da velocidade: amarela na horizontal (vx) e azul na vertical (vy).
                                     </p>
-                                    <p className="mb-3">
+                                    <p className="mb-2">
                                         Arrastar o Pokémon com a simulação pausada, ou clicar em reiniciar, começa uma nova simulação.
+                                    </p>
+                                    <p className="mb-3">
+                                        <span className="font-bold">Quer aprender mais?</span> A faixa escura abaixo do jogo explica o que está acontecendo. Mais abaixo, há a tabela das suas simulações, experimentos e explicações sobre as energias.
                                     </p>
                                     <button
                                         type="button"
@@ -785,6 +860,8 @@ function EnergyGame() {
                                 </div>
                             )}
                         </div>
+
+                        <Narracao texto={narrar({ status, quadro, friccao, personalizada, resultado })} />
 
                         {personalizada && (
                             <div className="flex flex-wrap items-center justify-center gap-2 bg-[#5C1212] p-3 text-white">
@@ -823,38 +900,44 @@ function EnergyGame() {
                                                 }}
                                             />
                                         </div>
-                                        <span className="w-14 text-right text-[11px] tabular-nums">
-                                            {energia.valor.toFixed(1)} J
+                                        <span className="w-16 text-right text-[11px] tabular-nums">
+                                            {formatar(energia.valor)} J
                                         </span>
                                     </div>
                                 ))}
+                                <LegendaEnergias />
                             </div>
                         )}
 
-                        <div className={`p-3 text-center ${CARTAO}`}>
-                            <p className="text-sm font-bold">Fórmulas</p>
-                            <p className="mt-3 text-sm font-bold text-[#731717]">
-                                E₀ = Ep + Ec + Et
-                            </p>
-                            <p className="mt-2 text-xs leading-relaxed">
-                                A energia mecânica inicial (E₀) se divide entre potencial, cinética e térmica.
-                            </p>
-                        </div>
+                        <FormulasAoVivo
+                            quadro={quadro}
+                            massa={massa}
+                            gravidade={gravidade}
+                            energias={energias}
+                            energiaInicial={energiaInicialRef.current}
+                        />
 
                         <Explicacao titulo="Potencial Gravitacional" formula="Ep = m · g · h">
-                            <p>Está associada à altura do Pokémon em relação a um referencial. Quanto maior a altura, maior a energia potencial.</p>
-                            <p>m: massa; g: gravidade; h: altura.</p>
+                            <p>É a energia guardada na altura. Quanto mais alto o Pokémon está, mais energia potencial ele tem.</p>
+                            <p>m: massa; g: gravidade; h: altura (medida a partir do chão do gráfico).</p>
                         </Explicacao>
 
                         <Explicacao titulo="Cinética" formula="Ec = ½ · m · v² + ⅕ · m · r² · ω²">
-                            <p>Está associada ao movimento. Como o Pokémon é esférico e rola, consideramos a translação e a rotação.</p>
-                            <p>v: velocidade; r: raio; ω: velocidade angular.</p>
+                            <p>É a energia do movimento. Como o Pokémon rola, uma parte dela está em andar para a frente e outra em girar.</p>
+                            <p>v: velocidade; r: raio; ω: velocidade de giro.</p>
                         </Explicacao>
 
                         <Explicacao titulo="Térmica" formula="Et = E₀ − Ep − Ec">
-                            <p>Representa a energia mecânica dissipada pela resistência ao rolamento e pelas colisões consideradas no modelo.</p>
+                            <p>É a energia que virou calor e não volta a virar movimento. Ela aparece por causa da resistência, do pouso depois de um salto e das batidas.</p>
+                            <p>E₀: energia total no começo.</p>
                         </Explicacao>
                     </aside>
+                </div>
+
+                <div className="mt-6 space-y-3">
+                    <Historico corridas={historico} onLimpar={() => setHistorico([])} />
+                    <Experimentos onPreparar={prepararExperimento} />
+                    <Conceitos />
                 </div>
 
                 <div className="mt-8">
