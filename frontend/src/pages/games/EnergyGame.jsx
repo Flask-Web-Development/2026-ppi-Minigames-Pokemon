@@ -207,7 +207,6 @@ function EnergyGame() {
 
     const [mostrarMenu, setMostrarMenu] = useState(true)
     const [mostrarAjuda, setMostrarAjuda] = useState(false)
-    const [telaCheia, setTelaCheia] = useState(false)
 
     const [invertido, setInvertido] = useState(false)
     const [historico, setHistorico] = useState([])
@@ -489,25 +488,8 @@ function EnergyGame() {
         areaJogoRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })
     }
 
-    function alternarTelaCheia() {
-        const acao = document.fullscreenElement
-            ? document.exitFullscreen()
-            : areaJogoRef.current.requestFullscreen()
 
-        acao?.catch((erro) => console.error("Erro na tela cheia:", erro))
-    }
 
-    useEffect(() => {
-        function atualizarTelaCheia() {
-            setTelaCheia(document.fullscreenElement === areaJogoRef.current)
-        }
-
-        document.addEventListener("fullscreenchange", atualizarTelaCheia)
-
-        return () => {
-            document.removeEventListener("fullscreenchange", atualizarTelaCheia)
-        }
-    }, [])
 
     useEffect(() => {
         if (!executando) return
@@ -582,7 +564,6 @@ function EnergyGame() {
 
     const bloqueado = status !== "pronta"
     const indicePista = IDS_PISTAS.indexOf(pistaSelecionada)
-    const podeTelaCheia = document.fullscreenEnabled
 
     return (
         <div
@@ -597,7 +578,7 @@ function EnergyGame() {
                         mostrarMenu
                             ? "lg:grid-cols-[250px_minmax(0,1fr)_240px]"
                             : "lg:grid-cols-[minmax(0,1fr)_240px]"
-                    } ${telaCheia ? "content-start overflow-auto bg-[#FFE5E5] p-3" : ""}`}>
+                    }`}>
 
                     {mostrarMenu && (
                         <aside className={`order-2 p-3 lg:order-1 ${CARTAO}`}>
@@ -760,13 +741,6 @@ function EnergyGame() {
                                     onClick={() => setMostrarAjuda((atual) => !atual)}>
                                     <Icone d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01" />
                                 </BotaoBarra>
-                                {podeTelaCheia && (
-                                    <BotaoBarra
-                                        rotulo={telaCheia ? "Sair da tela cheia" : "Tela cheia"}
-                                        onClick={alternarTelaCheia}>
-                                        <Icone d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" />
-                                    </BotaoBarra>
-                                )}
                             </div>
                         </div>
 

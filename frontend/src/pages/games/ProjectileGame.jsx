@@ -471,7 +471,6 @@ function ProjectileGame() {
 
     const [mostrarMenu, setMostrarMenu] = useState(true)
     const [ajudaAberta, setAjudaAberta] = useState(false)
-    const [telaCheia, setTelaCheia] = useState(false)
 
     const areaJogoRef = useRef(null)
     const ajudaRef = useRef(null)
@@ -505,7 +504,6 @@ function ProjectileGame() {
 
     const distanciaAlvo = (pokemon.x - INICIO_X) / ESCALA
     const alturaAlvo = Math.max(0, (INICIO_Y - pokemon.y) / ESCALA)
-    const podeTelaCheia = typeof document !== "undefined" && document.fullscreenEnabled
 
     useEffect(() => {
         if (!lancamento || resultado || pausado) return
@@ -581,17 +579,6 @@ function ProjectileGame() {
         return () => cancelAnimationFrame(frameId)
     }, [lancamento, pokemon, resultado, pausado, cameraLenta])
 
-    useEffect(() => {
-        function atualizarTelaCheia() {
-            setTelaCheia(document.fullscreenElement === areaJogoRef.current)
-        }
-
-        document.addEventListener("fullscreenchange", atualizarTelaCheia)
-
-        return () => {
-            document.removeEventListener("fullscreenchange", atualizarTelaCheia)
-        }
-    }, [])
 
     function reposicionarPokebola() {
         tempoRef.current = 0
@@ -602,7 +589,10 @@ function ProjectileGame() {
     }
 
     function lancarPokebola() {
-        reposicionarPokebola()
+        tempoRef.current = 0
+        setTempo(0)
+        setPausado(false)
+        setResultado(null)
         setLancamento({ angulo, velocidade, gravidade })
     }
 
@@ -660,13 +650,6 @@ function ProjectileGame() {
         }
     }
 
-    function alternarTelaCheia() {
-        const acao = document.fullscreenElement
-            ? document.exitFullscreen()
-            : areaJogoRef.current.requestFullscreen()
-
-        acao?.catch((erro) => console.error("Erro na tela cheia:", erro))
-    }
 
     let textoAcao = "Lançar Pokébola"
 
@@ -704,7 +687,7 @@ function ProjectileGame() {
                         mostrarMenu
                             ? "lg:grid-cols-[250px_minmax(0,1fr)_240px]"
                             : "lg:grid-cols-[minmax(0,1fr)_240px]"
-                    } ${telaCheia ? "content-start overflow-auto bg-[#FFE5E5] p-3" : ""}`}>
+                    }`}>
 
                     {mostrarMenu && (
                         <aside className={`order-2 p-3 lg:order-1 ${CARTAO}`}>
@@ -781,13 +764,6 @@ function ProjectileGame() {
                                 <BotaoBarra rotulo="Como jogar" aria-expanded={ajudaAberta} onClick={abrirAjuda}>
                                     <Icone d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01" />
                                 </BotaoBarra>
-                                {podeTelaCheia && (
-                                    <BotaoBarra
-                                        rotulo={telaCheia ? "Sair da tela cheia" : "Tela cheia"}
-                                        onClick={alternarTelaCheia}>
-                                        <Icone d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" />
-                                    </BotaoBarra>
-                                )}
                             </div>
                         </div>
 
