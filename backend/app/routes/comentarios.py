@@ -1,4 +1,3 @@
-
 from flask import Blueprint, request, jsonify
 from app.extensions import db
 from app.models.postagem import Postagem
@@ -7,7 +6,7 @@ from app.models.minigame import Minigame
 from flask_jwt_extended import jwt_required, get_jwt_identity
 from app.models.resposta import Resposta
 
-from sqlalchemy import desc
+from sqlalchemy import desc, func
 
 comentarios = Blueprint('comentarios', __name__, url_prefix='/comentarios')
 
@@ -27,6 +26,17 @@ def listar_postagens(id_minigame):
         .all()
     )
 
+    ids_postagens = [postagem.id_postagem for postagem, _ in postagens]
+    totais_respostas = {}
+
+    if ids_postagens:
+        totais_respostas = dict(
+            db.session.query(Resposta.id_postagem, func.count(Resposta.id_resposta))
+            .filter(Resposta.id_postagem.in_(ids_postagens))
+            .group_by(Resposta.id_postagem)
+            .all()
+        )
+
     resultado = []
 
     for postagem, nome_autor in postagens:
@@ -36,7 +46,8 @@ def listar_postagens(id_minigame):
             "data": postagem.data.isoformat(),
             "id_autor": postagem.id_autor,
             "nome_autor": nome_autor,
-            "id_minigame": postagem.id_minigame
+            "id_minigame": postagem.id_minigame,
+            "total_respostas": totais_respostas.get(postagem.id_postagem, 0)
         })
 
     return jsonify(resultado), 200
@@ -91,7 +102,8 @@ def criar_postagem():
             "data": postagem.data.isoformat(),
             "id_autor": postagem.id_autor,
             "nome_autor": usuario.nome,
-            "id_minigame": postagem.id_minigame
+            "id_minigame": postagem.id_minigame,
+            "total_respostas": 0
         }
     }), 201
 
@@ -174,6 +186,34 @@ def criar_resposta(id_postagem):
             "nome_autor": usuario.nome
         }
     }), 201
+
+
+@comentarios.route('/respostas/<int:id_resposta>', methods=['DELETE'])
+@jwt_required()
+def excluir_resposta(id_resposta):
+    id_autor = int(get_jwt_identity())
+
+    resposta = db.session.get(Resposta, id_resposta)
+
+    if not resposta:
+        return jsonify({"erro": "Resposta não encontrada"}), 404
+
+    usuario = db.session.get(Usuario, id_autor)
+
+    if not usuario:
+        return jsonify({"erro": "Usuário não encontrado"}), 404
+
+    if resposta.id_autor != id_autor and usuario.cargo != 'adm':
+        return jsonify({
+            "erro": "Você não tem permissão para excluir esta resposta"
+        }), 403
+
+    db.session.delete(resposta)
+    db.session.commit()
+
+    return jsonify({
+        "mensagem": "Resposta excluída com sucesso"
+    }), 200
 
 
 @comentarios.route('/<int:id_postagem>', methods=['DELETE'])
